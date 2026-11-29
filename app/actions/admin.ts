@@ -56,6 +56,12 @@ async function saveUpload(file: File, id: string): Promise<string> {
 function refresh() {
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/admin/realizacje");
+}
+
+function realizationBack(id: string, query: string) {
+  const path = id ? `/admin/realizacje/${id}` : "/admin/realizacje/nowa";
+  redirect(`${path}?${query}`);
 }
 
 async function guard() {
@@ -88,7 +94,7 @@ export async function saveRealization(formData: FormData) {
   const serviceId = isServiceId(serviceValue) ? serviceValue : "";
 
   if (title.length < 2 || description.length < 2) {
-    redirect("/admin?blad=pola");
+    realizationBack(requestedId, "blad=pola");
   }
 
   const id = requestedId || slug(title);
@@ -106,9 +112,9 @@ export async function saveRealization(formData: FormData) {
     .getAll("photos")
     .filter((value): value is File => value instanceof File && value.size > 0);
 
-  if (kept.length + uploads.length > MAX_PHOTOS) redirect("/admin?blad=limit");
+  if (kept.length + uploads.length > MAX_PHOTOS) realizationBack(id, "blad=limit");
   if (uploads.some((file) => !file.type.startsWith("image/") || file.size > MAX_BYTES)) {
-    redirect("/admin?blad=plik");
+    realizationBack(id, "blad=plik");
   }
 
   const added: RealizationPhoto[] = [];
@@ -136,10 +142,10 @@ export async function saveRealization(formData: FormData) {
   try {
     await writeRealizations([...without, next]);
   } catch {
-    redirect("/admin?blad=dysk");
+    realizationBack(id, "blad=dysk");
   }
   refresh();
-  redirect("/admin?zapis=1");
+  redirect(`/admin/realizacje/${id}?zapis=1`);
 }
 
 export async function deleteRealization(formData: FormData) {
@@ -149,8 +155,8 @@ export async function deleteRealization(formData: FormData) {
   try {
     await writeRealizations(items.filter((item) => item.id !== id));
   } catch {
-    redirect("/admin?blad=dysk");
+    redirect("/admin/realizacje?blad=dysk");
   }
   refresh();
-  redirect("/admin?zapis=1");
+  redirect("/admin/realizacje?zapis=1");
 }

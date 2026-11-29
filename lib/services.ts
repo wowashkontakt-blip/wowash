@@ -20,27 +20,32 @@ export const services: readonly Service[] = [
   {
     id: "kostka",
     title: "Mycie kostki brukowej",
-    summary: "Usuwamy brud, mech i osady z podjazdu oraz ścieżek.",
+    summary:
+      "Czyszczenie kostki brukowej, podjazdów, chodników, placów i parkingów. Skutecznie usuwamy brud, mech, osady, zazielenienia oraz plamy olejowe.",
   },
   {
     id: "elewacja",
     title: "Mycie elewacji",
-    summary: "Zacieki, osady i zabrudzenia ze ścian budynku.",
+    summary:
+      "Profesjonalne mycie elewacji tynkowanych, drewnianych i ceglanych. Czyścimy metodą niskociśnieniową, stosując skuteczną chemię odpowiednio dobraną do rodzaju powierzchni i stopnia zabrudzenia. Usuwamy kurz, osady atmosferyczne, glony, mchy i naloty biologiczne, przywracając elewacji estetyczny wygląd.",
   },
   {
     id: "taras",
     title: "Mycie tarasów",
-    summary: "Odświeżamy powierzchnię tarasu przed sezonem.",
+    summary:
+      "Mycie tarasów z płyt betonowych, drewna lub deski kompozytowej. Dobieramy odpowiednią metodę czyszczenia bez ryzyka uszkodzenia powierzchni.",
   },
   {
     id: "ogrodzenie",
     title: "Mycie ogrodzeń",
-    summary: "Czyścimy ogrodzenia z osadów i zielonego nalotu.",
+    summary:
+      "Mycie ogrodzeń betonowych, drewnianych, metalowych, ceglanych oraz tynkowanych. Usuwamy mech, glony, zielone naloty i osady bezpiecznie dla czyszczonej powierzchni.",
   },
   {
     id: "malowanie",
     title: "Malowanie elewacji",
-    summary: "Malowanie po myciu albo osobno — według wyceny.",
+    summary:
+      "Przygotowujemy, gruntujemy i malujemy powierzchnie, przywracając im estetyczny wygląd i trwałą ochronę przed warunkami atmosferycznymi.",
   },
 ];
 

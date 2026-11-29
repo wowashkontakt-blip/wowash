@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { TrafficBeacon } from "@/components/analytics/traffic-beacon";
 import { ContactStrip } from "@/components/layout/contact-strip";
 import { MobileBar } from "@/components/layout/mobile-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -20,6 +21,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         <SiteFooter />
       </div>
       <MobileBar />
+      <TrafficBeacon />
     </>
   );
 }

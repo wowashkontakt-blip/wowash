@@ -10,9 +10,7 @@ export function Area() {
           <h2 className="mt-2 text-[1.7rem] font-extrabold leading-tight tracking-tight lg:text-[2rem]">
             {site.city} i Wielkopolska
           </h2>
-          <p className="mt-4 text-base leading-7 text-muted">
-            Baza: {site.city}, {site.postalCode}. {site.area}.
-          </p>
+          <p className="mt-4 text-base leading-7 text-muted">{site.area}</p>
           <p className="mt-2 text-sm text-muted">Ulicy nie publikujemy. Dojazd ustalamy przy wycenie.</p>
           <p className="mt-5 text-sm leading-7 text-[#0f172a]">
             {site.towns.join(" · ")}

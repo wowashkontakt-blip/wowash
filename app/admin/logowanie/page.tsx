@@ -18,9 +18,9 @@ export default async function AdminLoginPage({
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-16">
       <p className="eyebrow">WoWash</p>
-      <h1 className="mt-3 text-4xl">Panel realizacji</h1>
+      <h1 className="mt-3 text-4xl">Panel WoWash</h1>
       <p className="mt-3 text-muted">
-        Tu dodajesz zdjęcia i opis. Na stronie pojawi się nowa karta realizacji.
+        Realizacje, poczta do klientów i odsłony strony.
       </p>
       <form action={login} className="card-shadow mt-8 space-y-4 rounded-[1.75rem] border border-line bg-white p-6">
         <div>

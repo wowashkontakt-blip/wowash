@@ -13,13 +13,10 @@ export function Hero() {
           backgroundSize: "28px 28px",
         }}
       />
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col px-4 pb-6 pt-5 max-[380px]:px-[max(1rem,env(safe-area-inset-left))] max-[380px]:pr-[max(1rem,env(safe-area-inset-right))] lg:h-[calc(100svh-6.5rem)] lg:px-6 lg:pb-5 lg:pt-5">
-        <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
-          <div className="min-w-0">
-            <p className="brand-mark rise">{site.name}</p>
-            <p className="eyebrow rise rise-2 mt-2">Mycie ciśnieniowe · {site.city}</p>
-          </div>
-          <h1 className="rise rise-3 text-[2.35rem] leading-[1.06] tracking-tight text-[#071428] max-[380px]:max-w-[14ch] max-[380px]:text-[1.9rem] max-[380px]:leading-[1.12] lg:pb-0.5 lg:text-right lg:text-[2.85rem] lg:whitespace-nowrap">
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col px-4 pb-6 pt-5 max-[380px]:px-[max(1rem,env(safe-area-inset-left))] max-[380px]:pr-[max(1rem,env(safe-area-inset-right))] lg:min-h-[calc(100svh-6.5rem)] lg:px-6 lg:pb-5 lg:pt-5">
+        <div className="min-w-0 max-w-4xl">
+          <p className="brand-mark rise">{site.name}</p>
+          <h1 className="rise rise-2 mt-3 text-[1.65rem] leading-[1.12] tracking-tight text-[#071428] max-[380px]:text-[1.42rem] sm:text-[1.85rem] lg:text-[2.15rem]">
             {site.tagline}
           </h1>
         </div>
@@ -28,11 +25,8 @@ export function Hero() {
           <HeroGallery />
 
           <div className="rise rise-4 min-w-0 self-center rounded-[1.3rem] border border-white/70 bg-white/80 p-5 shadow-[0_18px_40px_-28px_rgba(7,20,40,0.45)] backdrop-blur-sm max-[380px]:p-4 lg:p-6">
-            <p className="text-[1.3rem] font-extrabold leading-snug tracking-tight text-[#071428] max-[380px]:text-[1.15rem] lg:text-[1.4rem]">
-              {site.positioning}
-            </p>
-            <p className="mt-3 text-base leading-7 text-muted max-[380px]:text-sm max-[380px]:leading-6">{site.about}</p>
-            <p className="mt-2 text-base text-muted max-[380px]:text-sm">{site.area}.</p>
+            <p className="text-base leading-7 text-muted max-[380px]:text-sm max-[380px]:leading-6">{site.about}</p>
+            <p className="mt-2 text-base font-semibold text-[#071428] max-[380px]:text-sm">{site.reach}</p>
             <a
               href="#kontakt"
               className="cta-solid btn-glow mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full px-5 font-semibold text-white lg:w-auto"

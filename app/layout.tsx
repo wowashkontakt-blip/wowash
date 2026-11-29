@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 
-import { localBusinessJsonLd, siteDescription, siteTitle, getSiteUrl } from "@/lib/seo";
+import { faqJsonLd, localBusinessJsonLd, siteDescription, siteTitle, getSiteUrl } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 import "./globals.css";
@@ -37,7 +37,17 @@ export const metadata: Metadata = {
     description: siteDescription,
     images: [{ url: "/logo-mark.png", width: 498, height: 386, alt: "WoWash" }],
   },
-  robots: { index: true, follow: true },
+  twitter: {
+    card: "summary",
+    title: siteTitle,
+    description: siteDescription,
+    images: ["/logo-mark.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
   icons: {
     icon: [{ url: "/logo-mark.png", type: "image/png" }],
     apple: [{ url: "/logo-mark.png" }],
@@ -58,6 +68,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd()) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd()) }}
         />
         {children}
       </body>

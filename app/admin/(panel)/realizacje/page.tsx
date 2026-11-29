@@ -1,0 +1,70 @@
+import Link from "next/link";
+
+import { readRealizations } from "@/lib/realizations-store";
+import { serviceTitle, isServiceId } from "@/lib/services";
+
+const notes: Record<string, string> = {
+  zapis: "Zapisane. Karta jest na stronie głównej.",
+  dysk: "Nie udało się zapisać pliku na dysku.",
+};
+
+export default async function RealizationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ zapis?: string; blad?: string }>;
+}) {
+  const params = await searchParams;
+  const items = await readRealizations();
+  const note = params.zapis ? notes.zapis : params.blad ? notes[params.blad] ?? "" : "";
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold tracking-[0.16em] text-[#2563eb] uppercase">Strona</p>
+          <h1 className="mt-2 text-3xl">Realizacje</h1>
+          <p className="mt-2 max-w-xl text-sm text-[#3d4f66]">
+            Każda karta to osobna realizacja. Zdjęcia, opis i miejscowość bez ulicy.
+          </p>
+        </div>
+        <Link
+          href="/admin/realizacje/nowa"
+          className="inline-flex min-h-11 items-center justify-center rounded-full bg-gradient-to-r from-[#4C1D95] to-[#2563EB] px-5 text-sm font-semibold text-white"
+        >
+          Nowa realizacja
+        </Link>
+      </div>
+
+      {note ? (
+        <p role="status" className="rounded-2xl border border-[#d7e2ee] bg-white px-4 py-3 text-sm font-medium">
+          {note}
+        </p>
+      ) : null}
+
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {[...items].reverse().map((item) => (
+          <li key={item.id} className="overflow-hidden rounded-2xl border border-[#d7e2ee] bg-white">
+            {item.image ? (
+              <img src={item.image} alt="" className="aspect-[16/10] w-full object-cover" />
+            ) : (
+              <div className="flex aspect-[16/10] items-center justify-center bg-[#eef4fa] text-sm text-[#3d4f66]">
+                Brak zdjęcia
+              </div>
+            )}
+            <div className="space-y-2 p-4">
+              <h2 className="text-xl">{item.title}</h2>
+              <p className="text-sm text-[#3d4f66]">
+                {item.place || "Bez miejscowości"}
+                {isServiceId(item.serviceId) ? ` · ${serviceTitle(item.serviceId)}` : ""}
+              </p>
+              <p className="line-clamp-3 text-sm text-[#3d4f66]">{item.description}</p>
+              <Link href={`/admin/realizacje/${item.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a]">
+                Edytuj
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -1,9 +1,10 @@
 const facts = [
-  "Darmowa wycena ze zdjęć",
+  "Darmowa wycena w 24 h",
   "Konin + 50 km",
-  "Całe województwo wielkopolskie",
+  "Większe zlecenia: Wielkopolska",
   "Kostka, elewacja, taras, ogrodzenie",
   "Malowanie elewacji",
+  "Pon.–sob. 7:00–20:00",
 ] as const;
 
 export function ContactStrip() {

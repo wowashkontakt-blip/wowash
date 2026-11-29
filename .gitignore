@@ -5,6 +5,8 @@ build
 .vercel
 .env*
 !.env.example
+data/poczta.json
+data/traffic.json
 *.log
 *.tsbuildinfo
 next-env.d.ts

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Panel realizacji",
+  title: "Panel WoWash",
   robots: { index: false, follow: false },
 };
 

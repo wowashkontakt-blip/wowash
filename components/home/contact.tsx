@@ -12,18 +12,20 @@ export function ContactSection({ initialService }: { initialService: ServiceId |
           <h2 className="mt-2 text-[1.7rem] font-extrabold leading-tight tracking-tight lg:text-[2rem]">
             Wycena bez opłaty
           </h2>
-          <p className="mt-3 text-sm leading-6 text-muted lg:text-base">{site.availability}</p>
-          <p className="mt-2 text-sm text-muted">{site.availabilityNote}</p>
+          <p className="mt-3 text-base font-semibold text-[#071428]">{site.hours}</p>
+          <p className="mt-2 text-sm text-muted">
+            {site.city}, {site.postalCode}
+          </p>
 
           <a
             href={site.phoneHref}
-            className="mt-5 hidden text-3xl font-extrabold tracking-tight underline-offset-4 hover:underline md:inline-flex"
+            className="mt-5 inline-flex text-3xl font-extrabold tracking-tight underline-offset-4 hover:underline"
           >
             {site.phoneDisplay}
           </a>
 
           <ul className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
-            <li className="hidden md:block">
+            <li>
               <a
                 href={site.whatsappHref}
                 className="inline-flex min-h-10 items-center font-semibold text-[#1e3a8a] underline-offset-4 hover:underline"
@@ -38,9 +40,6 @@ export function ContactSection({ initialService }: { initialService: ServiceId |
               >
                 {site.email}
               </a>
-            </li>
-            <li className="min-h-10 text-muted">
-              Baza: {site.city}, {site.postalCode}
             </li>
           </ul>
         </div>

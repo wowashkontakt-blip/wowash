@@ -1,5 +1,6 @@
 "use server";
 
+import { addInquiry } from "@/lib/inquiries-store";
 import { quoteMailto, quoteSchema, type QuoteValues } from "@/lib/validations/quote";
 
 export type QuoteActionState = {
@@ -31,10 +32,19 @@ export async function submitQuote(
     };
   }
 
+  try {
+    await addInquiry(parsed.data);
+  } catch {
+    return {
+      ok: true,
+      message: "Treść wyceny jest gotowa do wiadomości. Zdjęć na tym podglądzie nie wysłaliśmy.",
+      mailto: quoteMailto(parsed.data),
+    };
+  }
+
   return {
     ok: true,
-    message:
-      "Podgląd zapisał treść wyceny. Zdjęcia dołączysz przy publikacji — teraz ich nie wysłaliśmy.",
+    message: "Zapytanie jest w panelu. Zdjęć na tym podglądzie nie wysłaliśmy.",
     mailto: quoteMailto(parsed.data),
   };
 }

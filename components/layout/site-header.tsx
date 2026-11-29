@@ -21,12 +21,12 @@ export function SiteHeader() {
           />
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Sekcje strony">
+        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Sekcje strony">
           {nav.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-[#071428] hover:bg-[#eef4fa]"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2.5 text-[0.8125rem] font-semibold text-[#071428] hover:bg-[#eef4fa]"
             >
               {item.label}
             </a>

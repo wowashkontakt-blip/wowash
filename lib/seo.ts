@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 
+import { faq } from "@/lib/faq";
 import { googleReviews, reviewsSummary } from "@/lib/reviews";
+import { services } from "@/lib/services";
 import { site } from "@/lib/site";
 
 export const siteDescription =
-  "Mycie kostki, elewacji, tarasów i ogrodzeń oraz malowanie elewacji. Konin + 50 km i województwo wielkopolskie. Darmowa wycena ze zdjęć. Tel. 518 553 391.";
+  "Profesjonalne mycie ciśnieniowe kostki brukowej, elewacji, tarasów i ogrodzeń oraz malowanie elewacji. Konin i okolice, dojazd do 50 km, większe zlecenia w Wielkopolsce. Tel. 518 553 391.";
 
-export const siteTitle = "WoWash — mycie ciśnieniowe w Koninie i Wielkopolsce";
+export const siteTitle = "WoWash — mycie ciśnieniowe kostki i elewacji, Konin i okolice";
 
 export function getSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
@@ -42,6 +44,12 @@ export function pageMetadata(options: {
         },
       ],
     },
+    twitter: {
+      card: "summary",
+      title: options.title,
+      description: options.description,
+      images: ["/logo-mark.png"],
+    },
   };
 }
 
@@ -62,12 +70,32 @@ export function localBusinessJsonLd() {
       postalCode: site.postalCode,
       addressCountry: "PL",
     },
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+      opens: "07:00",
+      closes: "20:00",
+    },
     areaServed: [
-      { "@type": "City", name: "Konin" },
-      { "@type": "AdministrativeArea", name: "województwo wielkopolskie" },
+      ...site.towns.map((name) => ({ "@type": "City" as const, name })),
+      { "@type": "AdministrativeArea" as const, name: "województwo wielkopolskie" },
     ],
     hasMap: site.mapsLink,
     sameAs: [site.instagram, site.tiktok, site.facebookHref],
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Usługi mycia i malowania",
+      itemListElement: services.map((service) => ({
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: service.title,
+          description: service.summary,
+          areaServed: site.area,
+          provider: { "@type": "LocalBusiness", name: site.name, telephone: site.phoneE164 },
+        },
+      })),
+    },
     description: site.about,
     aggregateRating: {
       "@type": "AggregateRating",
@@ -85,6 +113,18 @@ export function localBusinessJsonLd() {
         bestRating: 5,
       },
       reviewBody: item.text,
+    })),
+  };
+}
+
+export function faqJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
     })),
   };
 }

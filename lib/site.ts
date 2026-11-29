@@ -1,10 +1,10 @@
 export const site = {
   name: "WoWash",
   publicName: "WoWash — Mycie ciśnieniowe",
-  tagline: "Czystość, którą widać",
-  positioning: "Zmieniamy wygląd budynków na lepsze.",
+  tagline: "Mycie ciśnieniowe kostki brukowej i elewacji, Konin i okolice",
   about:
-    "Profesjonalne mycie ciśnieniowe. Kostka, elewacja, taras, ogrodzenie. Także malowanie elewacji.",
+    "Profesjonalne mycie ciśnieniowe. Czyścimy kostkę brukową, elewacje, tarasy, ogrodzenia i inne powierzchnie oraz oferujemy malowanie elewacji.",
+  reach: "Konin + 50 km.",
   phoneDisplay: "518 553 391",
   phoneE164: "+48518553391",
   phoneHref: "tel:+48518553391",
@@ -17,27 +17,28 @@ export const site = {
   facebookHref: "https://www.facebook.com/profile.php?id=61578450043862",
   city: "Konin",
   postalCode: "62-500",
-  area: "Konin + 50 km oraz całe województwo wielkopolskie",
-  availability: "Można napisać i zadzwonić całą dobę.",
-  availabilityNote:
-    "Numer i poczta są dostępne całą dobę. To nie oznacza, że ekipa pracuje na posesji 24 godziny na dobę.",
+  hours: "Pon.–sob. 7:00–20:00",
+  area:
+    "Baza znajduje się w Koninie. Usługi świadczymy w obrębie 50 km oraz przy większych zleceniach na terenie całej Wielkopolski.",
   mapsLink: "https://www.google.com/maps/search/?api=1&query=Konin",
   mapsEmbed: "https://maps.google.com/maps?q=Konin&z=11&hl=pl&output=embed",
   towns: [
-    "Września",
+    "Konin",
+    "Stare Miasto",
     "Brzeźno",
+    "Golina",
+    "Koło",
     "Rychwał",
     "Słupca",
-    "Żychlin",
     "Tuliszków",
     "Turek",
-    "Golina",
-    "Konin",
-    "Koło",
+    "Września",
+    "Żychlin",
   ],
 } as const;
 
 export const nav = [
+  { href: "#dlaczego", label: "Dlaczego WoWash?" },
   { href: "#oferta", label: "Oferta" },
   { href: "#realizacje", label: "Realizacje" },
   { href: "#opinie", label: "Opinie" },
@@ -46,32 +47,51 @@ export const nav = [
   { href: "#kontakt", label: "Kontakt" },
 ] as const;
 
+export const why = {
+  title: "Dlaczego WoWash?",
+  text: "Pracujemy na profesjonalnym sprzęcie — spalinowej myjce ciśnieniowej, a nie urządzeniach marketowych — oraz na markowych akcesoriach, które zwiększają efektywność pracy. Do każdego zlecenia indywidualnie dobieramy technikę czyszczenia i odpowiednią chemię. Stawiamy na skuteczność, bezpieczeństwo i indywidualne podejście do każdego klienta.",
+  points: [
+    {
+      title: "Profesjonalny sprzęt",
+      text: "Spalinowa myjka ciśnieniowa i markowe akcesoria, nie urządzenia marketowe.",
+    },
+    {
+      title: "Dobór do zlecenia",
+      text: "Technikę czyszczenia i chemię dobieramy indywidualnie do powierzchni.",
+    },
+    {
+      title: "Skutecznie i bezpiecznie",
+      text: "Liczy się efekt, bezpieczeństwo powierzchni i podejście do klienta.",
+    },
+  ],
+} as const;
+
 export const quoteSteps = [
   {
-    title: "Kontakt",
-    text: "Zadzwoń, napisz na WhatsApp albo wypełnij formularz.",
+    title: "Wyślij zdjęcia i miejscowość",
+    text: "Zrób kilka zdjęć kostki, elewacji lub innej powierzchni. Wyślij je przez formularz, WhatsApp, MMS lub zadzwoń.",
   },
   {
-    title: "Zdjęcia powierzchni",
-    text: "Kostka, elewacja, taras albo ogrodzenie — to wystarczy do pierwszej oceny.",
+    title: "Darmowa wycena w 24 h",
+    text: "Na podstawie zdjęć ocenimy zakres prac i odeślemy przybliżoną cenę. Preferujemy oględziny, aby ustalić konkretną kwotę za usługę.",
   },
   {
-    title: "Termin",
-    text: "Ustalamy go pod pogodę. Gdy warunki się zmienią, przyjazd przekładamy.",
+    title: "Ustalenie terminu",
+    text: "Po akceptacji wyceny wybieramy dogodny termin.",
   },
 ] as const;
 
 export const trustPoints = [
   {
     title: "Darmowa wycena",
-    text: "Bez opłaty za sprawdzenie zakresu.",
+    text: "Przybliżona cena w 24 h na podstawie zdjęć.",
   },
   {
     title: "Dojazd w okolicy",
-    text: "Konin + 50 km i Wielkopolska.",
+    text: "Konin + 50 km. Większe zlecenia w Wielkopolsce.",
   },
   {
     title: "Wycena ze zdjęć",
-    text: "Na start wystarczy kilka ujęć powierzchni.",
+    text: "Wystarczy kilka ujęć i miejscowość.",
   },
 ] as const;

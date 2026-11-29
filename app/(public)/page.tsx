@@ -8,6 +8,7 @@ import { Realizations } from "@/components/home/realizations";
 import { Reviews } from "@/components/home/reviews";
 import { Services } from "@/components/home/services";
 import { Steps } from "@/components/home/steps";
+import { Why } from "@/components/home/why";
 import { pageMetadata, siteDescription, siteTitle } from "@/lib/seo";
 import { readRealizations } from "@/lib/realizations-store";
 import { isServiceId } from "@/lib/services";
@@ -33,6 +34,7 @@ export default async function HomePage({
   return (
     <>
       <Hero />
+      <Why />
       <Services />
       <Realizations items={items} />
       <Reviews />

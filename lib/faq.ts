@@ -27,6 +27,6 @@ export const faq = [
     id: "dojazd",
     question: "Gdzie dojeżdżacie?",
     answer:
-      "Baza w Koninie (62-500). Dojazd w okolicy około 50 km oraz w całym województwie wielkopolskim.",
+      "Baza znajduje się w Koninie (62-500). Usługi świadczymy w obrębie 50 km oraz przy większych zleceniach na terenie całej Wielkopolski.",
   },
 ] as const;

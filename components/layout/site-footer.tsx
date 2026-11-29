@@ -20,6 +20,7 @@ export function SiteFooter() {
                 <p className="text-xs text-muted">
                   {site.city}, {site.postalCode}
                 </p>
+                <p className="text-xs text-muted">{site.hours}</p>
               </div>
             </div>
             <div className="mt-4 space-y-1">
