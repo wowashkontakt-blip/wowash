@@ -213,7 +213,7 @@ export function QuoteForm({
         disabled={pending}
         className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#4C1D95] to-[#2563EB] px-5 font-semibold text-white disabled:opacity-70 sm:w-auto"
       >
-        {pending ? "Sprawdzanie…" : "Pokaż podgląd wyceny"}
+        {pending ? "Wysyłanie…" : "Wyślij zapytanie"}
       </button>
     </form>
   );

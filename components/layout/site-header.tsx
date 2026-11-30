@@ -21,12 +21,12 @@ export function SiteHeader({ links }: { links: readonly { href: string; label: s
           />
         </Link>
 
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Sekcje strony">
+        <nav className="hidden min-w-0 items-center lg:flex" aria-label="Sekcje strony">
           {links.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2.5 text-[0.8125rem] font-semibold text-[#071428] hover:bg-[#eef4fa]"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2 text-[0.75rem] font-semibold text-[#071428] hover:bg-[#eef4fa] xl:px-2.5 xl:text-[0.8125rem]"
             >
               {item.label}
             </a>
