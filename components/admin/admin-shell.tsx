@@ -9,6 +9,7 @@ import {
   Images,
   LayoutDashboard,
   Mail,
+  Mails,
   Menu,
   MousePointerClick,
   Search,
@@ -23,6 +24,7 @@ const nav = [
   { href: "/admin/strona", label: "Strona", icon: FileText },
   { href: "/admin/realizacje", label: "Realizacje", icon: Images },
   { href: "/admin/poczta", label: "Poczta", icon: Mail },
+  { href: "/admin/odpowiedzi", label: "Odpowiedzi", icon: Mails },
   { href: "/admin/ruch", label: "Ruch", icon: MousePointerClick },
   { href: "/admin/pozycjonowanie", label: "Pozycjonowanie", icon: Search },
 ] as const;

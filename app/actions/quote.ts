@@ -1,6 +1,10 @@
 "use server";
 
-import { addInquiry } from "@/lib/inquiries-store";
+import { addInquiry, recentInquiry } from "@/lib/inquiries-store";
+import { fillLetter, letterHtml, readLetters } from "@/lib/letters";
+import { deliverEmail } from "@/lib/mail";
+import { serviceTitle } from "@/lib/services";
+import { site } from "@/lib/site";
 import { quoteMailto, quoteSchema, type QuoteValues } from "@/lib/validations/quote";
 
 export type QuoteActionState = {
@@ -14,7 +18,9 @@ export async function submitQuote(
   _previous: QuoteActionState,
   formData: FormData,
 ): Promise<QuoteActionState> {
-  // Photos are validated in the browser and are not part of this preview payload.
+  if (String(formData.get("website") ?? "").trim()) {
+    return { ok: true, message: "Dziękujemy. Odezwiemy się z wyceną." };
+  }
   const parsed = quoteSchema.safeParse({
     name: formData.get("name"),
     phone: formData.get("phone"),
@@ -32,6 +38,10 @@ export async function submitQuote(
     };
   }
 
+  if (await recentInquiry(parsed.data.email)) {
+    return { ok: true, message: "To zapytanie już mamy. Odezwiemy się na podany adres." };
+  }
+
   try {
     await addInquiry(parsed.data);
   } catch {
@@ -42,9 +52,34 @@ export async function submitQuote(
     };
   }
 
+  const fields = {
+    imie: parsed.data.name,
+    telefon: parsed.data.phone,
+    email: parsed.data.email,
+    miejscowosc: parsed.data.city,
+    usluga: serviceTitle(parsed.data.service),
+    wiadomosc: parsed.data.message,
+  };
+  const letters = await readLetters();
+  const customerBody = fillLetter(letters.customer.body, fields);
+  const ownerBody = fillLetter(letters.owner.body, fields);
+  await Promise.all([
+    deliverEmail({
+      to: parsed.data.email,
+      subject: fillLetter(letters.customer.subject, fields).slice(0, 140),
+      text: customerBody,
+      html: letterHtml(customerBody),
+    }),
+    deliverEmail({
+      to: site.email,
+      subject: fillLetter(letters.owner.subject, fields).slice(0, 140),
+      text: ownerBody,
+      html: letterHtml(ownerBody),
+    }),
+  ]);
+
   return {
     ok: true,
-    message: "Zapytanie jest w panelu. Zdjęć na tym podglądzie nie wysłaliśmy.",
-    mailto: quoteMailto(parsed.data),
+    message: "Dziękujemy. Potwierdzenie poszło na podany adres, a zapytanie jest w panelu.",
   };
 }

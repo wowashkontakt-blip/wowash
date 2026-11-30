@@ -3,6 +3,7 @@ import "server-only";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 
+import { isMediaUrl, readCloud, writeCloud } from "@/lib/cloud-state";
 import { realizations as seed, type Realization, type RealizationPhoto } from "@/lib/realizations";
 import { isServiceId } from "@/lib/services";
 
@@ -11,7 +12,7 @@ const filePath = path.join(process.cwd(), "data", "realizations.json");
 function photo(value: unknown): RealizationPhoto | null {
   if (!value || typeof value !== "object") return null;
   const row = value as { src?: unknown; alt?: unknown };
-  if (typeof row.src !== "string" || !row.src.startsWith("/realizacje/")) return null;
+  if (typeof row.src !== "string" || !(row.src.startsWith("/realizacje/") || isMediaUrl(row.src))) return null;
   return { src: row.src, alt: typeof row.alt === "string" ? row.alt : "" };
 }
 
@@ -20,7 +21,8 @@ function entry(value: unknown): Realization | null {
   const row = value as Partial<Realization> & { gallery?: unknown };
   if (typeof row.id !== "string" || typeof row.title !== "string") return null;
   const gallery = Array.isArray(row.gallery) ? row.gallery.map(photo).filter((item) => item !== null) : [];
-  const image = typeof row.image === "string" && row.image.startsWith("/realizacje/") ? row.image : "";
+    const image =
+      typeof row.image === "string" && (row.image.startsWith("/realizacje/") || isMediaUrl(row.image)) ? row.image : "";
   return {
     id: row.id,
     title: row.title,
@@ -36,6 +38,11 @@ function entry(value: unknown): Realization | null {
 }
 
 export async function readRealizations(): Promise<Realization[]> {
+  const cloud = await readCloud<unknown>("realizacje");
+  if (Array.isArray(cloud)) {
+    const items = cloud.map(entry).filter((item): item is Realization => item !== null);
+    if (items.length) return items;
+  }
   try {
     const raw = await readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as unknown;
@@ -47,6 +54,8 @@ export async function readRealizations(): Promise<Realization[]> {
 }
 
 export async function writeRealizations(items: Realization[]) {
+  const saved = await writeCloud("realizacje", items.slice(0, 40));
+  if (saved) return;
   await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, `${JSON.stringify(items, null, 2)}\n`, "utf8");
+  await writeFile(filePath, `${JSON.stringify(items.slice(0, 40), null, 2)}\n`, "utf8");
 }

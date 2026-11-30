@@ -90,10 +90,16 @@ export function QuoteForm({
       <div>
         <h3 className="text-xl font-semibold">Dane do wyceny</h3>
         <p className="mt-2 text-sm text-muted">
-          To podgląd bez płatnej wysyłki. Po sprawdzeniu pól pokażemy treść i link do e-maila.
-          Zdjęć na tym etapie nie dołączamy.
+          Po wysłaniu dostaniesz potwierdzenie na e-mail. Zdjęć na tym etapie nie dołączamy — możesz je dosłać w odpowiedzi.
         </p>
       </div>
+      <input
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden
+        className="absolute -left-[9999px] h-0 w-0 opacity-0"
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="name" label="Imię" required error={fieldError(state, "name")}>

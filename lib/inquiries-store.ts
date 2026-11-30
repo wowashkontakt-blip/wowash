@@ -4,6 +4,7 @@ import { randomBytes } from "crypto";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 
+import { readCloud, writeCloud } from "@/lib/cloud-state";
 import { isServiceId, type ServiceId } from "@/lib/services";
 import type { QuoteValues } from "@/lib/validations/quote";
 
@@ -62,24 +63,40 @@ function inquiry(value: unknown): Inquiry | null {
   };
 }
 
+function pack(data: MailFile): MailFile {
+  return { inquiries: data.inquiries.slice(0, 200), sent: data.sent.slice(0, 100) };
+}
+
 async function readFileSafe(): Promise<MailFile> {
+  const cloud = await readCloud<Partial<MailFile>>("poczta");
+  if (cloud) {
+    return pack({
+      inquiries: Array.isArray(cloud.inquiries)
+        ? cloud.inquiries.map(inquiry).filter((item): item is Inquiry => item !== null)
+        : [],
+      sent: Array.isArray(cloud.sent) ? cloud.sent.filter((item) => item && typeof item === "object") : [],
+    });
+  }
   try {
     const raw = await readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as Partial<MailFile>;
-    return {
+    return pack({
       inquiries: Array.isArray(parsed.inquiries)
         ? parsed.inquiries.map(inquiry).filter((item): item is Inquiry => item !== null)
         : [],
       sent: Array.isArray(parsed.sent) ? parsed.sent.filter((item) => item && typeof item === "object") : [],
-    };
+    });
   } catch {
     return empty();
   }
 }
 
 async function writeFileSafe(data: MailFile) {
+  const next = pack(data);
+  const saved = await writeCloud("poczta", next);
+  if (saved) return;
   await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+  await writeFile(filePath, `${JSON.stringify(next, null, 2)}\n`, "utf8");
 }
 
 export async function readMail() {
@@ -89,6 +106,14 @@ export async function readMail() {
 export async function countNewInquiries() {
   const data = await readFileSafe();
   return data.inquiries.filter((item) => item.status === "nowe").length;
+}
+
+export async function recentInquiry(email: string) {
+  const data = await readFileSafe();
+  const cutoff = Date.now() - 10 * 60 * 1000;
+  return data.inquiries.some(
+    (item) => item.email.toLowerCase() === email.toLowerCase() && Date.parse(item.createdAt) > cutoff,
+  );
 }
 
 export async function addInquiry(values: QuoteValues) {

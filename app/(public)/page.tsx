@@ -16,8 +16,6 @@ import { readRealizations } from "@/lib/realizations-store";
 import { isServiceId } from "@/lib/services";
 import { readContent } from "@/lib/site-content";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = pageMetadata({
   title: siteTitle,
   description: siteDescription,

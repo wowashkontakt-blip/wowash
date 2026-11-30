@@ -3,6 +3,8 @@ import "server-only";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 
+import { readCloud, writeCloud } from "@/lib/cloud-state";
+
 export type TrafficSnapshot = {
   total: number;
   days: Record<string, number>;
@@ -26,17 +28,27 @@ export function trafficDayKey(date = new Date()) {
   return warsawDay(date);
 }
 
+function trim(snap: TrafficSnapshot): TrafficSnapshot {
+  const days = Object.fromEntries(Object.entries(snap.days).sort(([a], [b]) => b.localeCompare(a)).slice(0, 45));
+  const paths = Object.fromEntries(Object.entries(snap.paths).sort((a, b) => b[1] - a[1]).slice(0, 30));
+  return { total: snap.total, days, paths };
+}
+
 async function readSnapshot(): Promise<TrafficSnapshot> {
+  const cloud = await readCloud<Partial<TrafficSnapshot>>("traffic");
+  const parsed = cloud ?? (await readLocal());
+  return trim({
+    total: typeof parsed?.total === "number" ? parsed.total : 0,
+    days: parsed?.days && typeof parsed.days === "object" ? parsed.days : {},
+    paths: parsed?.paths && typeof parsed.paths === "object" ? parsed.paths : {},
+  });
+}
+
+async function readLocal(): Promise<Partial<TrafficSnapshot> | null> {
   try {
-    const raw = await readFile(filePath, "utf8");
-    const parsed = JSON.parse(raw) as Partial<TrafficSnapshot>;
-    return {
-      total: typeof parsed.total === "number" ? parsed.total : 0,
-      days: parsed.days && typeof parsed.days === "object" ? parsed.days : {},
-      paths: parsed.paths && typeof parsed.paths === "object" ? parsed.paths : {},
-    };
+    return JSON.parse(await readFile(filePath, "utf8")) as Partial<TrafficSnapshot>;
   } catch {
-    return { ...empty, days: {}, paths: {} };
+    return null;
   }
 }
 
@@ -51,8 +63,12 @@ export function recordPageView(viewPath: string) {
       snap.total += 1;
       snap.days[day] = (snap.days[day] ?? 0) + 1;
       snap.paths[safe] = (snap.paths[safe] ?? 0) + 1;
-      await mkdir(path.dirname(filePath), { recursive: true });
-      await writeFile(filePath, `${JSON.stringify(snap, null, 2)}\n`, "utf8");
+      const next = trim(snap);
+      const saved = await writeCloud("traffic", next);
+      if (!saved) {
+        await mkdir(path.dirname(filePath), { recursive: true });
+        await writeFile(filePath, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+      }
     })
     .catch(() => undefined);
   return queue;

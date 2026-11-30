@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cache } from "react";
+import { unstable_cache } from "next/cache";
 
 import { readCloud, writeCloud } from "@/lib/cloud-state";
 import { sectionIds, type MapTown, type SectionId, type SiteContent, type TextPair } from "@/lib/content-types";
@@ -140,10 +140,11 @@ function orderedById<Id extends string, Fallback extends { id: Id }, Result>(
   return next;
 }
 
-export const readContent = cache(async () => {
-  const stored = await readCloud<unknown>("site");
-  return normalizeContent(stored);
-});
+export const readContent = unstable_cache(
+  async () => normalizeContent(await readCloud<unknown>("site")),
+  ["site-content-v1"],
+  { tags: ["site-content"], revalidate: 3600 },
+);
 
 async function locate(query: string) {
   const url = new URL("https://nominatim.openstreetmap.org/search");

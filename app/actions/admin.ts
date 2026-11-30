@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 
 import { passwordMatches } from "@/lib/admin-password";
 import { clearAdminSession, isAdmin, setAdminSession } from "@/lib/admin-session";
+import { uploadMedia } from "@/lib/cloud-state";
 import { readRealizations, writeRealizations } from "@/lib/realizations-store";
 import type { Realization, RealizationPhoto } from "@/lib/realizations";
 import { isServiceId } from "@/lib/services";
@@ -39,9 +40,19 @@ function extension(file: File) {
   return ".jpg";
 }
 
+function looksLikeImage(bytes: Buffer, kind: string) {
+  if (kind === ".png") return bytes[0] === 0x89 && bytes[1] === 0x50;
+  if (kind === ".webp") return bytes.toString("ascii", 0, 4) === "RIFF";
+  return bytes[0] === 0xff && bytes[1] === 0xd8;
+}
+
 async function saveUpload(file: File, id: string): Promise<string> {
   const bytes = Buffer.from(await file.arrayBuffer());
-  const name = `${id}-${randomBytes(4).toString("hex")}${extension(file)}`;
+  const kind = extension(file);
+  if (!looksLikeImage(bytes, kind)) throw new Error("plik");
+  const name = `${id}-${randomBytes(4).toString("hex")}${kind}`;
+  const remote = await uploadMedia(name, bytes, file.type || "image/jpeg");
+  if (remote) return remote;
   const directory = path.join(process.cwd(), "public", "realizacje");
   await mkdir(directory, { recursive: true });
   await writeFile(path.join(directory, name), bytes);
@@ -65,7 +76,9 @@ async function guard() {
 
 export async function login(formData: FormData) {
   const password = text(formData, "password", 200);
-  if (!(await passwordMatches(password))) redirect("/admin/logowanie?blad=haslo");
+  const matches = await passwordMatches(password);
+  await new Promise((resolve) => setTimeout(resolve, matches ? 0 : 600));
+  if (!matches) redirect("/admin/logowanie?blad=haslo");
   await setAdminSession();
   redirect("/admin");
 }
