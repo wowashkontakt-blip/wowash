@@ -1,8 +1,10 @@
 import { QuoteForm } from "@/components/contact/quote-form";
 import type { ServiceId } from "@/lib/services";
+import { readContent } from "@/lib/site-content";
 import { site } from "@/lib/site";
 
-export function ContactSection({ initialService }: { initialService: ServiceId | "" }) {
+export async function ContactSection({ initialService }: { initialService: ServiceId | "" }) {
+  const content = await readContent();
   return (
     <section id="kontakt" className="section-mist">
       <div className="brand-line h-0.5" aria-hidden />
@@ -12,7 +14,7 @@ export function ContactSection({ initialService }: { initialService: ServiceId |
           <h2 className="mt-2 text-[1.7rem] font-extrabold leading-tight tracking-tight lg:text-[2rem]">
             Wycena bez opłaty
           </h2>
-          <p className="mt-3 text-base font-semibold text-[#071428]">{site.hours}</p>
+          <p className="mt-3 text-base font-semibold text-[#071428]">{content.hours}</p>
           <p className="mt-2 text-sm text-muted">
             {site.city}, {site.postalCode}
           </p>
@@ -43,7 +45,7 @@ export function ContactSection({ initialService }: { initialService: ServiceId |
             </li>
           </ul>
         </div>
-        <QuoteForm initialService={initialService} />
+        <QuoteForm initialService={initialService} serviceOptions={content.services} />
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
-import { quoteSteps } from "@/lib/site";
+import { readContent } from "@/lib/site-content";
 
-export function Steps() {
+export async function Steps() {
+  const content = await readContent();
   return (
     <section className="bg-[#e8f1f8]">
       <div className="brand-line h-0.5" aria-hidden />
@@ -10,7 +11,7 @@ export function Steps() {
           Darmowa wycena w 3 prostych krokach
         </h2>
         <ol className="card-shadow mt-6 grid overflow-hidden rounded-[1.5rem] border border-line bg-white md:grid-cols-3">
-          {quoteSteps.map((step, index) => (
+          {content.quoteSteps.map((step, index) => (
             <li
               key={step.title}
               className="border-b border-line px-5 py-5 last:border-b-0 md:border-r md:border-b-0 md:px-5 md:py-6 md:last:border-r-0"

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   ExternalLink,
+  FileText,
   Images,
   LayoutDashboard,
   Mail,
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
 
 const nav = [
   { href: "/admin", label: "Pulpit", icon: LayoutDashboard, exact: true },
+  { href: "/admin/strona", label: "Strona", icon: FileText },
   { href: "/admin/realizacje", label: "Realizacje", icon: Images },
   { href: "/admin/poczta", label: "Poczta", icon: Mail },
   { href: "/admin/ruch", label: "Ruch", icon: MousePointerClick },

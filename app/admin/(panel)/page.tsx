@@ -31,7 +31,7 @@ export default async function AdminHomePage() {
         <p className="text-xs font-bold tracking-[0.16em] text-[#2563eb] uppercase">Pulpit</p>
         <h1 className="mt-2 text-3xl">WoWash</h1>
         <p className="mt-2 max-w-2xl text-sm text-[#3d4f66]">
-          Realizacje, poczta do klientów i odsłony strony. Zapis trzyma się na tym komputerze, w plikach obok projektu.
+          Teksty, godziny i miejscowości zmienisz w pozycji Strona. Obok są realizacje, poczta i odsłony.
         </p>
       </div>
 

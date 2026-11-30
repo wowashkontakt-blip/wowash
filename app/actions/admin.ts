@@ -6,13 +6,8 @@ import path from "path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import {
-  adminPassword,
-  clearAdminSession,
-  isAdmin,
-  passwordsMatch,
-  setAdminSession,
-} from "@/lib/admin-session";
+import { passwordMatches } from "@/lib/admin-password";
+import { clearAdminSession, isAdmin, setAdminSession } from "@/lib/admin-session";
 import { readRealizations, writeRealizations } from "@/lib/realizations-store";
 import type { Realization, RealizationPhoto } from "@/lib/realizations";
 import { isServiceId } from "@/lib/services";
@@ -70,9 +65,7 @@ async function guard() {
 
 export async function login(formData: FormData) {
   const password = text(formData, "password", 200);
-  const expected = adminPassword();
-  if (!expected) redirect("/admin/logowanie?blad=konfiguracja");
-  if (!passwordsMatch(password, expected)) redirect("/admin/logowanie?blad=haslo");
+  if (!(await passwordMatches(password))) redirect("/admin/logowanie?blad=haslo");
   await setAdminSession();
   redirect("/admin");
 }

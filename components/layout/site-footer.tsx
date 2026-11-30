@@ -1,3 +1,4 @@
+import { readContent } from "@/lib/site-content";
 import { nav, site } from "@/lib/site";
 
 const socials = [
@@ -6,7 +7,8 @@ const socials = [
   { href: site.facebookHref, label: "Facebook", icon: "facebook" as const },
 ];
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const content = await readContent();
   return (
     <footer className="border-t border-line bg-[#f3f7fb]">
       <div className="brand-line h-px" />
@@ -20,7 +22,7 @@ export function SiteFooter() {
                 <p className="text-xs text-muted">
                   {site.city}, {site.postalCode}
                 </p>
-                <p className="text-xs text-muted">{site.hours}</p>
+                <p className="text-xs text-muted">{content.hours}</p>
               </div>
             </div>
             <div className="mt-4 space-y-1">

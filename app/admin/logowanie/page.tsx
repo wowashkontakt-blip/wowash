@@ -1,19 +1,23 @@
 import { login } from "@/app/actions/admin";
-import { adminPassword } from "@/lib/admin-session";
+import { sendFreshPassword } from "@/app/actions/password";
+import { activePasswordHash } from "@/lib/admin-password";
+import { site } from "@/lib/site";
 
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ blad?: string }>;
+  searchParams: Promise<{ blad?: string; wyslane?: string }>;
 }) {
   const params = await searchParams;
-  const configured = Boolean(adminPassword());
+  const configured = Boolean(await activePasswordHash());
   const error =
     params.blad === "haslo"
       ? "Hasło się nie zgadza."
-      : params.blad === "konfiguracja"
-        ? "Na publikacji ustaw zmienną ADMIN_PASSWORD."
-        : "";
+      : params.blad === "mail"
+        ? "Mail z nowym hasłem nie wyszedł. Stare hasło nadal działa."
+        : params.blad === "zapis"
+          ? "Mail wyszedł, ale zapis hasła się nie udał."
+          : "";
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-16">
@@ -36,6 +40,11 @@ export default async function AdminLoginPage({
             className="mt-1 min-h-11 w-full rounded-xl border border-line px-3"
           />
         </div>
+        {params.wyslane ? (
+          <p role="status" className="text-sm font-medium text-[#166534]">
+            Nowe hasło poszło na {site.email}.
+          </p>
+        ) : null}
         {error ? (
           <p role="alert" className="text-sm font-medium text-red-800">
             {error}
@@ -51,6 +60,11 @@ export default async function AdminLoginPage({
           className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#4C1D95] to-[#2563EB] px-5 font-semibold text-white"
         >
           Wejdź
+        </button>
+      </form>
+      <form action={sendFreshPassword} className="mt-4">
+        <button type="submit" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a] underline-offset-4 hover:underline">
+          Wyślij nowe hasło na {site.email}
         </button>
       </form>
     </main>

@@ -2,9 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 
 import { faqJsonLd, localBusinessJsonLd, siteDescription, siteTitle, getSiteUrl } from "@/lib/seo";
+import { readContent } from "@/lib/site-content";
 import { site } from "@/lib/site";
 
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin", "latin-ext"],
@@ -61,17 +64,27 @@ export const viewport: Viewport = {
   themeColor: "#f3f7fb",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const content = await readContent();
   return (
     <html lang="pl" className={`${plusJakarta.variable} ${outfit.variable}`}>
       <body className={`${plusJakarta.className} min-h-full antialiased`}>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd()) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(
+              localBusinessJsonLd({
+                about: content.about,
+                area: content.area,
+                towns: content.towns,
+                services: content.services,
+              }),
+            ),
+          }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd()) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(content.faq)) }}
         />
         {children}
       </body>

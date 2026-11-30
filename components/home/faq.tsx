@@ -1,6 +1,8 @@
-import { faq } from "@/lib/faq";
+import { readContent } from "@/lib/site-content";
 
-export function Faq() {
+export async function Faq() {
+  const content = await readContent();
+  const places = content.towns.map((town) => town.name).join(", ");
   return (
     <section id="faq" className="bg-[#e8f1f8]">
       <div className="brand-line h-0.5" aria-hidden />
@@ -10,7 +12,7 @@ export function Faq() {
           Zanim zadzwonisz
         </h2>
         <div className="card-shadow mt-8 overflow-hidden rounded-[1.75rem] border border-line bg-white">
-          {faq.map((item) => (
+          {content.faq.map((item) => (
             <details key={item.id} className="group border-b border-line last:border-b-0">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold sm:px-7 [&::-webkit-details-marker]:hidden">
                 {item.question}
@@ -27,7 +29,9 @@ export function Faq() {
                   –
                 </span>
               </summary>
-              <p className="max-w-3xl px-5 pb-5 text-sm leading-6 text-muted sm:px-7">{item.answer}</p>
+              <p className="max-w-3xl px-5 pb-5 text-sm leading-6 text-muted sm:px-7">
+                {item.id === "dojazd" ? `${item.answer} Miejscowości: ${places}.` : item.answer}
+              </p>
             </details>
           ))}
         </div>

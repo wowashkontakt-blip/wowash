@@ -53,8 +53,17 @@ export function pageMetadata(options: {
   };
 }
 
-export function localBusinessJsonLd() {
+export function localBusinessJsonLd(content?: {
+  about: string;
+  area: string;
+  towns: readonly { name: string }[];
+  services: readonly { title: string; summary: string }[];
+}) {
   const url = getSiteUrl();
+  const about = content?.about ?? site.about;
+  const area = content?.area ?? site.area;
+  const towns = content?.towns ?? site.towns.map((name) => ({ name }));
+  const offers = content?.services ?? services;
   return {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
@@ -77,7 +86,7 @@ export function localBusinessJsonLd() {
       closes: "20:00",
     },
     areaServed: [
-      ...site.towns.map((name) => ({ "@type": "City" as const, name })),
+      ...towns.map((town) => ({ "@type": "City" as const, name: town.name })),
       { "@type": "AdministrativeArea" as const, name: "województwo wielkopolskie" },
     ],
     hasMap: site.mapsLink,
@@ -85,18 +94,18 @@ export function localBusinessJsonLd() {
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "Usługi mycia i malowania",
-      itemListElement: services.map((service) => ({
+      itemListElement: offers.map((service) => ({
         "@type": "Offer",
         itemOffered: {
           "@type": "Service",
           name: service.title,
           description: service.summary,
-          areaServed: site.area,
+          areaServed: area,
           provider: { "@type": "LocalBusiness", name: site.name, telephone: site.phoneE164 },
         },
       })),
     },
-    description: site.about,
+    description: about,
     aggregateRating: {
       "@type": "AggregateRating",
       ratingValue: reviewsSummary.ratingNumeric,
@@ -117,11 +126,11 @@ export function localBusinessJsonLd() {
   };
 }
 
-export function faqJsonLd() {
+export function faqJsonLd(items: readonly { question: string; answer: string }[] = faq) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: faq.map((item) => ({
+    mainEntity: items.map((item) => ({
       "@type": "Question",
       name: item.question,
       acceptedAnswer: { "@type": "Answer", text: item.answer },

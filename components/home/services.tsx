@@ -1,8 +1,9 @@
 import { ServiceIcon } from "@/components/home/service-icon";
-import { services } from "@/lib/services";
+import { readContent } from "@/lib/site-content";
 import { cn } from "@/lib/utils";
 
-export function Services() {
+export async function Services() {
+  const content = await readContent();
   return (
     <section id="oferta" className="bg-[#e8eef5]">
       <div className="brand-line h-0.5" aria-hidden />
@@ -13,7 +14,7 @@ export function Services() {
         </div>
 
         <ul className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-          {services.map((service, index) => (
+          {content.services.map((service, index) => (
             <li
               key={service.id}
               className={cn(

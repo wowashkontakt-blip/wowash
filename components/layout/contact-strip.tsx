@@ -1,13 +1,15 @@
-const facts = [
-  "Darmowa wycena w 24 h",
-  "Konin + 50 km",
-  "Większe zlecenia: Wielkopolska",
-  "Kostka, elewacja, taras, ogrodzenie",
-  "Malowanie elewacji",
-  "Pon.–sob. 7:00–20:00",
-] as const;
+import { readContent } from "@/lib/site-content";
 
-export function ContactStrip() {
+export async function ContactStrip() {
+  const content = await readContent();
+  const facts = [
+    "Darmowa wycena w 24 h",
+    content.reach.replace(/\.$/, ""),
+    "Większe zlecenia: Wielkopolska",
+    "Kostka, elewacja, taras, ogrodzenie",
+    "Malowanie elewacji",
+    content.hours,
+  ];
   // Enough copies so one group is always wider than the viewport — no blank gap on loop
   const group = [...facts, ...facts, ...facts];
 

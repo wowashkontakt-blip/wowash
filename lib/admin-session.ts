@@ -1,47 +1,32 @@
 import "server-only";
 
-import { createHash, timingSafeEqual } from "crypto";
+import { timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
+
+import { activePasswordHash, sessionToken } from "@/lib/admin-password";
 
 const COOKIE = "wowash_admin";
 
-export function adminPassword() {
-  const fromEnv = process.env.ADMIN_PASSWORD?.trim();
-  if (fromEnv) return fromEnv;
-  if (process.env.NODE_ENV === "production") return "";
-  return "wowash-podglad";
-}
-
-function digest(value: string) {
-  return createHash("sha256").update(value).digest();
-}
-
-export function passwordsMatch(input: string, expected: string) {
-  if (!expected) return false;
-  const left = digest(input);
-  const right = digest(expected);
-  return timingSafeEqual(left, right);
-}
-
-function sessionValue(password: string) {
-  return createHash("sha256").update(`wowash-admin:${password}`).digest("hex");
+function same(left: string, right: string) {
+  const a = Buffer.from(left);
+  const b = Buffer.from(right);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
 }
 
 export async function isAdmin() {
-  const password = adminPassword();
-  if (!password) return false;
+  const hash = await activePasswordHash();
+  if (!hash) return false;
   const jar = await cookies();
   const value = jar.get(COOKIE)?.value ?? "";
-  const expected = sessionValue(password);
-  if (value.length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(value), Buffer.from(expected));
+  return same(value, sessionToken(hash));
 }
 
 export async function setAdminSession() {
-  const password = adminPassword();
-  if (!password) return;
+  const hash = await activePasswordHash();
+  if (!hash) return;
   const jar = await cookies();
-  jar.set(COOKIE, sessionValue(password), {
+  jar.set(COOKIE, sessionToken(hash), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

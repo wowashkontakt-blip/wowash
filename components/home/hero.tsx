@@ -1,7 +1,19 @@
 import { HeroGallery } from "@/components/home/hero-gallery";
+import { readContent } from "@/lib/site-content";
 import { site, trustPoints } from "@/lib/site";
 
-export function Hero() {
+export async function Hero() {
+  const content = await readContent();
+  const points = trustPoints.map((point, index) =>
+    index === 1
+      ? {
+          ...point,
+          text: content.reach.toLocaleLowerCase("pl").includes("wielkopol")
+            ? content.reach
+            : `${content.reach} Większe zlecenia w Wielkopolsce.`,
+        }
+      : point,
+  );
   return (
     <section className="section-mist relative overflow-hidden">
       <div
@@ -17,7 +29,7 @@ export function Hero() {
         <div className="min-w-0 max-w-4xl">
           <p className="brand-mark rise">{site.name}</p>
           <h1 className="rise rise-2 mt-3 text-[1.65rem] leading-[1.12] tracking-tight text-[#071428] max-[380px]:text-[1.42rem] sm:text-[1.85rem] lg:text-[2.15rem]">
-            {site.tagline}
+            {content.tagline}
           </h1>
         </div>
 
@@ -25,8 +37,8 @@ export function Hero() {
           <HeroGallery />
 
           <div className="rise rise-4 min-w-0 self-center rounded-[1.3rem] border border-white/70 bg-white/80 p-5 shadow-[0_18px_40px_-28px_rgba(7,20,40,0.45)] backdrop-blur-sm max-[380px]:p-4 lg:p-6">
-            <p className="text-base leading-7 text-muted max-[380px]:text-sm max-[380px]:leading-6">{site.about}</p>
-            <p className="mt-2 text-base font-semibold text-[#071428] max-[380px]:text-sm">{site.reach}</p>
+            <p className="text-base leading-7 text-muted max-[380px]:text-sm max-[380px]:leading-6">{content.about}</p>
+            <p className="mt-2 text-base font-semibold text-[#071428] max-[380px]:text-sm">{content.reach}</p>
             <a
               href="#kontakt"
               className="cta-solid btn-glow mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full px-5 font-semibold text-white lg:w-auto"
@@ -37,7 +49,7 @@ export function Hero() {
         </div>
 
         <ul className="mt-5 grid gap-2.5 md:grid-cols-3 lg:mt-auto lg:gap-3 lg:pt-4">
-          {trustPoints.map((point, index) => (
+          {points.map((point, index) => (
             <li
               key={point.title}
               className="rounded-2xl border border-white/80 bg-white/90 px-3.5 py-2.5 shadow-[0_12px_28px_-22px_rgba(7,20,40,0.45)] backdrop-blur-sm"

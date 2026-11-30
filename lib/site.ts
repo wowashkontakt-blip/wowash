@@ -22,19 +22,7 @@ export const site = {
     "Baza znajduje się w Koninie. Usługi świadczymy w obrębie 50 km oraz przy większych zleceniach na terenie całej Wielkopolski.",
   mapsLink: "https://www.google.com/maps/search/?api=1&query=Konin",
   mapsEmbed: "https://maps.google.com/maps?q=Konin&z=11&hl=pl&output=embed",
-  towns: [
-    "Konin",
-    "Stare Miasto",
-    "Brzeźno",
-    "Golina",
-    "Koło",
-    "Rychwał",
-    "Słupca",
-    "Tuliszków",
-    "Turek",
-    "Września",
-    "Żychlin",
-  ],
+  towns: ["Konin", "Stare Miasto", "Żychlin", "Koło", "Turek", "Słupca"],
 } as const;
 
 export const nav = [

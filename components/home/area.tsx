@@ -1,6 +1,10 @@
-import { site } from "@/lib/site";
+import { AreaMap } from "@/components/home/area-map";
+import { readContent } from "@/lib/site-content";
 
-export function Area() {
+export async function Area() {
+  const content = await readContent();
+  const names = content.towns.map((town) => town.name).join(" · ");
+
   return (
     <section id="obszar" className="bg-white">
       <div className="brand-line h-0.5" aria-hidden />
@@ -8,32 +12,17 @@ export function Area() {
         <div className="min-w-0">
           <p className="eyebrow">Obszar</p>
           <h2 className="mt-2 text-[1.7rem] font-extrabold leading-tight tracking-tight lg:text-[2rem]">
-            {site.city} i Wielkopolska
+            Konin i Wielkopolska
           </h2>
-          <p className="mt-4 text-base leading-7 text-muted">{site.area}</p>
+          <p className="mt-4 text-base leading-7 text-muted">{content.area}</p>
           <p className="mt-2 text-sm text-muted">Ulicy nie publikujemy. Dojazd ustalamy przy wycenie.</p>
-          <p className="mt-5 text-sm leading-7 text-[#0f172a]">
-            {site.towns.join(" · ")}
-          </p>
+          <p className="mt-5 text-sm leading-7 text-[#0f172a]">{names}</p>
         </div>
         <div className="min-w-0">
           <div className="overflow-hidden rounded-[1.35rem] border border-line bg-[#eef3f8] shadow-[0_18px_40px_-28px_rgba(15,23,42,0.35)]">
-            <iframe
-              title="Mapa miasta Konin"
-              src={site.mapsEmbed}
-              className="h-72 w-full bg-white lg:h-80"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
+            <AreaMap towns={content.towns} />
           </div>
-          <a
-            href={site.mapsLink}
-            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a] underline-offset-4 hover:underline"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Otwórz mapę Konina
-          </a>
+          <p className="mt-3 text-sm text-muted">Mapa obejmuje miejscowości z listy.</p>
         </div>
       </div>
     </section>

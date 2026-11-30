@@ -19,7 +19,13 @@ type ControlProps = {
   "aria-describedby"?: string;
 };
 
-export function QuoteForm({ initialService }: { initialService: ServiceId | "" }) {
+export function QuoteForm({
+  initialService,
+  serviceOptions = services,
+}: {
+  initialService: ServiceId | "";
+  serviceOptions?: readonly { id: ServiceId; title: string }[];
+}) {
   const [state, formAction, pending] = useActionState(submitQuote, initialState);
   const [fileError, setFileError] = useState<string | null>(null);
   const [fileNames, setFileNames] = useState<string[]>([]);
@@ -132,7 +138,7 @@ export function QuoteForm({ initialService }: { initialService: ServiceId | "" }
         {(props) => (
           <select {...props} name="service" defaultValue={initialService}>
             <option value="">Wybierz rodzaj usługi</option>
-            {services.map((service) => (
+            {serviceOptions.map((service) => (
               <option key={service.id} value={service.id}>
                 {service.title}
               </option>
