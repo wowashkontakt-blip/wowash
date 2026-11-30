@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { nav, site } from "@/lib/site";
+import { site } from "@/lib/site";
 
-export function SiteHeader() {
+export function SiteHeader({ links }: { links: readonly { href: string; label: string }[] }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -22,7 +22,7 @@ export function SiteHeader() {
         </Link>
 
         <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Sekcje strony">
-          {nav.map((item) => (
+          {links.map((item) => (
             <a
               key={item.href}
               href={item.href}
@@ -54,7 +54,7 @@ export function SiteHeader() {
 
       {open ? (
         <nav id="menu-mobilne" className="menu-panel border-t border-line bg-white px-4 py-2 lg:hidden" aria-label="Sekcje strony">
-          {nav.map((item) => (
+          {links.map((item) => (
             <a
               key={item.href}
               href={item.href}

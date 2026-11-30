@@ -11,6 +11,50 @@ export type TextPair = {
   text: string;
 };
 
+export const sectionIds = [
+  "hero",
+  "why",
+  "services",
+  "realizations",
+  "reviews",
+  "steps",
+  "area",
+  "faq",
+  "contact",
+] as const;
+
+export type SectionId = (typeof sectionIds)[number];
+
+export const sectionLabels: Record<SectionId, string> = {
+  hero: "Nagłówek",
+  why: "Dlaczego WoWash?",
+  services: "Oferta",
+  realizations: "Realizacje",
+  reviews: "Opinie",
+  steps: "Wycena",
+  area: "Obszar",
+  faq: "Pytania",
+  contact: "Kontakt",
+};
+
+const menuLinks: Partial<Record<SectionId, { href: string; label: string }>> = {
+  why: { href: "#dlaczego", label: "Dlaczego WoWash?" },
+  services: { href: "#oferta", label: "Oferta" },
+  realizations: { href: "#realizacje", label: "Realizacje" },
+  reviews: { href: "#opinie", label: "Opinie" },
+  steps: { href: "#wycena", label: "Wycena" },
+  area: { href: "#obszar", label: "Obszar" },
+  faq: { href: "#faq", label: "FAQ" },
+  contact: { href: "#kontakt", label: "Kontakt" },
+};
+
+export function navFromOrder(order: readonly SectionId[]) {
+  return order.flatMap((id) => {
+    const link = menuLinks[id];
+    return link ? [link] : [];
+  });
+}
+
 export type SiteContent = {
   tagline: string;
   about: string;
@@ -24,4 +68,5 @@ export type SiteContent = {
   whyPoints: TextPair[];
   quoteSteps: TextPair[];
   faq: { id: string; question: string; answer: string }[];
+  sectionOrder: SectionId[];
 };

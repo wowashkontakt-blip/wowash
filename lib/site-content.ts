@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { readCloud, writeCloud } from "@/lib/cloud-state";
-import type { MapTown, SiteContent, TextPair } from "@/lib/content-types";
+import { sectionIds, type MapTown, type SectionId, type SiteContent, type TextPair } from "@/lib/content-types";
 import { faq as faqSeed } from "@/lib/faq";
 import { services as serviceSeed, serviceIds } from "@/lib/services";
 import { quoteSteps, site, why } from "@/lib/site";
@@ -34,6 +34,7 @@ export const defaultContent: SiteContent = {
   whyPoints: why.points.map((point) => ({ title: point.title, text: point.text })),
   quoteSteps: quoteSteps.map((step) => ({ title: step.title, text: step.text })),
   faq: faqSeed.map((item) => ({ id: item.id, question: item.question, answer: item.answer })),
+  sectionOrder: [...sectionIds],
 };
 
 function text(value: unknown, fallback: string, max: number) {
@@ -73,29 +74,27 @@ function towns(value: unknown): MapTown[] {
 
 export function normalizeContent(value: unknown): SiteContent {
   const row = value && typeof value === "object" ? (value as Partial<SiteContent>) : {};
-  const services = serviceIds.map((id) => {
-    const fallback = defaultContent.services.find((service) => service.id === id)!;
-    const stored = Array.isArray(row.services)
-      ? row.services.find((service) => service && typeof service === "object" && (service as { id?: unknown }).id === id)
-      : null;
-    const record = stored as { title?: unknown; summary?: unknown } | null;
-    return {
+  const services = orderedById(
+    row.services,
+    serviceIds,
+    (id) => defaultContent.services.find((service) => service.id === id)!,
+    (id, record, fallback) => ({
       id,
       title: text(record?.title, fallback.title, 80),
       summary: text(record?.summary, fallback.summary, 500),
-    };
-  });
-  const faq = defaultContent.faq.map((item) => {
-    const stored = Array.isArray(row.faq)
-      ? row.faq.find((entry) => entry && typeof entry === "object" && (entry as { id?: unknown }).id === item.id)
-      : null;
-    const record = stored as { question?: unknown; answer?: unknown } | null;
-    return {
-      id: item.id,
-      question: text(record?.question, item.question, 120),
-      answer: text(record?.answer, item.answer, 500),
-    };
-  });
+    }),
+  );
+  const faq = orderedById(
+    row.faq,
+    defaultContent.faq.map((item) => item.id),
+    (id) => defaultContent.faq.find((item) => item.id === id)!,
+    (id, record, fallback) => ({
+      id,
+      question: text(record?.question, fallback.question, 120),
+      answer: text(record?.answer, fallback.answer, 500),
+    }),
+  );
+  const sectionOrder = normalizeOrder(row.sectionOrder);
   return {
     tagline: text(row.tagline, defaultContent.tagline, 160),
     about: text(row.about, defaultContent.about, 600),
@@ -109,7 +108,36 @@ export function normalizeContent(value: unknown): SiteContent {
     whyPoints: pairList(row.whyPoints, defaultContent.whyPoints, 80, 240),
     quoteSteps: pairList(row.quoteSteps, defaultContent.quoteSteps, 80, 400),
     faq,
+    sectionOrder,
   };
+}
+
+function normalizeOrder(value: unknown): SectionId[] {
+  const stored = Array.isArray(value) ? value.filter((id): id is SectionId => sectionIds.includes(id as SectionId)) : [];
+  return [...stored, ...sectionIds.filter((id) => !stored.includes(id))];
+}
+
+function orderedById<Id extends string, Fallback extends { id: Id }, Result>(
+  value: unknown,
+  ids: readonly Id[],
+  fallbackFor: (id: Id) => Fallback,
+  build: (id: Id, record: { title?: unknown; summary?: unknown; question?: unknown; answer?: unknown } | null, fallback: Fallback) => Result,
+) {
+  const seen = new Set<Id>();
+  const next: Result[] = [];
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (!item || typeof item !== "object") continue;
+      const id = (item as { id?: unknown }).id;
+      if (typeof id !== "string" || !ids.includes(id as Id) || seen.has(id as Id)) continue;
+      seen.add(id as Id);
+      next.push(build(id as Id, item as { title?: unknown; summary?: unknown; question?: unknown; answer?: unknown }, fallbackFor(id as Id)));
+    }
+  }
+  for (const id of ids) {
+    if (!seen.has(id)) next.push(build(id, null, fallbackFor(id)));
+  }
+  return next;
 }
 
 export const readContent = cache(async () => {
@@ -171,5 +199,5 @@ export async function saveContent(input: SiteContent, townNames: string[]) {
   const content: SiteContent = { ...base, towns: nextTowns };
   const saved = await writeCloud("site", content);
   if (!saved) return { ok: false as const, message: "Zapis nie wszedł. Sprawdź klucz Supabase." };
-  return { ok: true as const, message: "Zapisane. Mapa i lista miejscowości są już na stronie.", content };
+  return { ok: true as const, message: "Zapisane. Układ, teksty i mapa są już na stronie.", content };
 }

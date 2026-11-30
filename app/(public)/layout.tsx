@@ -5,8 +5,12 @@ import { ContactStrip } from "@/components/layout/contact-strip";
 import { MobileBar } from "@/components/layout/mobile-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { navFromOrder } from "@/lib/content-types";
+import { readContent } from "@/lib/site-content";
 
-export default function PublicLayout({ children }: { children: ReactNode }) {
+export default async function PublicLayout({ children }: { children: ReactNode }) {
+  const content = await readContent();
+  const links = navFromOrder(content.sectionOrder);
   return (
     <>
       <a href="#tresc" className="skip-link">
@@ -14,7 +18,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       </a>
       <div className="flex min-h-screen flex-col">
         <ContactStrip />
-        <SiteHeader />
+        <SiteHeader links={links} />
         <main id="tresc" className="flex-1">
           {children}
         </main>

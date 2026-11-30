@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment, type ReactNode } from "react";
 
 import { ContactSection } from "@/components/home/contact";
 import { Area } from "@/components/home/area";
@@ -10,8 +11,10 @@ import { Services } from "@/components/home/services";
 import { Steps } from "@/components/home/steps";
 import { Why } from "@/components/home/why";
 import { pageMetadata, siteDescription, siteTitle } from "@/lib/seo";
+import type { SectionId } from "@/lib/content-types";
 import { readRealizations } from "@/lib/realizations-store";
 import { isServiceId } from "@/lib/services";
+import { readContent } from "@/lib/site-content";
 
 export const dynamic = "force-dynamic";
 
@@ -29,19 +32,24 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
   const initialService = params.usluga && isServiceId(params.usluga) ? params.usluga : "";
-  const items = await readRealizations();
+  const [content, items] = await Promise.all([readContent(), readRealizations()]);
+  const blocks: Record<SectionId, ReactNode> = {
+    hero: <Hero />,
+    why: <Why />,
+    services: <Services />,
+    realizations: <Realizations items={items} />,
+    reviews: <Reviews />,
+    steps: <Steps />,
+    area: <Area />,
+    faq: <Faq />,
+    contact: <ContactSection initialService={initialService} />,
+  };
 
   return (
     <>
-      <Hero />
-      <Why />
-      <Services />
-      <Realizations items={items} />
-      <Reviews />
-      <Steps />
-      <Area />
-      <Faq />
-      <ContactSection initialService={initialService} />
+      {content.sectionOrder.map((id) => (
+        <Fragment key={id}>{blocks[id]}</Fragment>
+      ))}
     </>
   );
 }

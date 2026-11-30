@@ -28,7 +28,7 @@ export default async function SiteEditorPage({
         <p className="text-xs font-bold tracking-[0.16em] text-[#2563eb] uppercase">Strona</p>
         <h1 className="mt-2 text-3xl">Treść i obszar</h1>
         <p className="mt-2 max-w-2xl text-sm text-[#3d4f66]">
-          Tu zmieniasz teksty widoczne na wizytówce. Nowa miejscowość po zapisie dostaje pinezkę, a mapa obejmuje całą listę.
+          Tu zmieniasz teksty i kolejność sekcji. Wyżej i niżej przestawia układ na stronie i w menu. Nowa miejscowość po zapisie dostaje pinezkę.
         </p>
       </div>
 

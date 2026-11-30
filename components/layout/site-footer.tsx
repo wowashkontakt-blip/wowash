@@ -1,5 +1,6 @@
+import { navFromOrder } from "@/lib/content-types";
 import { readContent } from "@/lib/site-content";
-import { nav, site } from "@/lib/site";
+import { site } from "@/lib/site";
 
 const socials = [
   { href: site.instagram, label: "Instagram", icon: "instagram" as const },
@@ -9,6 +10,7 @@ const socials = [
 
 export async function SiteFooter() {
   const content = await readContent();
+  const links = navFromOrder(content.sectionOrder);
   return (
     <footer className="border-t border-line bg-[#f3f7fb]">
       <div className="brand-line h-px" />
@@ -41,7 +43,7 @@ export async function SiteFooter() {
           <div className="min-w-0 lg:text-right">
             <p className="text-xs font-bold tracking-[0.14em] text-[#2563eb] uppercase">Na stronie</p>
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 lg:justify-end">
-              {nav.map((item) => (
+              {links.map((item) => (
                 <li key={item.href}>
                   <a href={item.href} className="inline-flex min-h-10 items-center text-sm font-semibold text-[#071428]">
                     {item.label}

@@ -3,7 +3,7 @@ import { readContent } from "@/lib/site-content";
 export async function Steps() {
   const content = await readContent();
   return (
-    <section className="bg-[#e8f1f8]">
+    <section id="wycena" className="bg-[#e8f1f8]">
       <div className="brand-line h-0.5" aria-hidden />
       <div className="mx-auto w-full max-w-6xl px-4 py-10 lg:px-6 lg:py-14">
         <p className="eyebrow">Wycena</p>
