@@ -106,12 +106,9 @@ export function AreaMap({ towns }: { towns: readonly MapTown[] }) {
       const L = leaflet.default;
       const map = L.map(host, { scrollWheelZoom: false, zoomControl: true });
       mapRef.current = map;
-      // Town names live on our chips. This basemap has roads and land, without a second set of place names.
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
-        subdomains: "abcd",
-        maxZoom: 20,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
 
       const bounds: [number, number][] = [];
@@ -223,9 +220,8 @@ export function AreaMap({ towns }: { towns: readonly MapTown[] }) {
   }
 
   return (
-    <div>
-      <div ref={node} className="area-map h-[22rem] w-full bg-[#e7eef6] sm:h-96 lg:h-[30rem]" role="img" aria-label="Mapa granic miejscowości" />
-      <ul className="mt-3 flex flex-wrap gap-2">
+    <>
+      <ul className="flex flex-wrap content-start gap-2 lg:col-start-1 lg:row-start-2">
         {towns.map((town, index) => (
           <li key={`${town.name}-${index}`}>
             <button
@@ -244,7 +240,10 @@ export function AreaMap({ towns }: { towns: readonly MapTown[] }) {
           </li>
         ))}
       </ul>
-    </div>
+      <div className="min-w-0 rounded-[1.5rem] border border-line bg-white p-3 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.35)] lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <div ref={node} className="area-map h-[22rem] w-full bg-[#e7eef6] sm:h-96 lg:h-[30rem]" role="img" aria-label="Mapa granic miejscowości" />
+      </div>
+    </>
   );
 }
 
