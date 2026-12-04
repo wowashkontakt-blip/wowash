@@ -1,19 +1,21 @@
 import "server-only";
 
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { readFile } from "fs/promises";
 import path from "path";
 
-import { readCloud, writeCloud } from "@/lib/cloud-state";
+import { mergeJson, readCloud } from "@/lib/cloud-state";
 
 export type TrafficSnapshot = {
   total: number;
   days: Record<string, number>;
   paths: Record<string, number>;
+  ops: string[];
+  seen: Record<string, number>;
 };
 
 const filePath = path.join(process.cwd(), "data", "traffic.json");
 
-const empty: TrafficSnapshot = { total: 0, days: {}, paths: {} };
+const empty: TrafficSnapshot = { total: 0, days: {}, paths: {}, ops: [], seen: {} };
 
 function warsawDay(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -31,7 +33,19 @@ export function trafficDayKey(date = new Date()) {
 function trim(snap: TrafficSnapshot): TrafficSnapshot {
   const days = Object.fromEntries(Object.entries(snap.days).sort(([a], [b]) => b.localeCompare(a)).slice(0, 45));
   const paths = Object.fromEntries(Object.entries(snap.paths).sort((a, b) => b[1] - a[1]).slice(0, 30));
-  return { total: snap.total, days, paths };
+  const seen = Object.fromEntries(
+    Object.entries(snap.seen ?? {})
+      .filter((entry): entry is [string, number] => typeof entry[1] === "number")
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 150),
+  );
+  return {
+    total: snap.total,
+    days,
+    paths,
+    ops: (snap.ops ?? []).filter((item) => typeof item === "string").slice(0, 40),
+    seen,
+  };
 }
 
 async function readSnapshot(): Promise<TrafficSnapshot> {
@@ -41,6 +55,8 @@ async function readSnapshot(): Promise<TrafficSnapshot> {
     total: typeof parsed?.total === "number" ? parsed.total : 0,
     days: parsed?.days && typeof parsed.days === "object" ? parsed.days : {},
     paths: parsed?.paths && typeof parsed.paths === "object" ? parsed.paths : {},
+    ops: Array.isArray(parsed?.ops) ? parsed.ops.filter((item): item is string => typeof item === "string") : [],
+    seen: parsed?.seen && typeof parsed.seen === "object" ? (parsed.seen as Record<string, number>) : {},
   });
 }
 
@@ -52,26 +68,28 @@ async function readLocal(): Promise<Partial<TrafficSnapshot> | null> {
   }
 }
 
-let queue: Promise<void> = Promise.resolve();
-
-export function recordPageView(viewPath: string) {
+export async function recordPageView(viewPath: string, visitor: string) {
   const safe = viewPath.startsWith("/") && !viewPath.startsWith("/admin") ? viewPath : "/";
-  queue = queue
-    .then(async () => {
-      const snap = await readSnapshot();
-      const day = trafficDayKey();
+  const op = `${visitor}:${Date.now().toString(36)}`;
+  const now = Date.now();
+  await mergeJson<TrafficSnapshot>({
+    name: "traffic",
+    filePath,
+    fallback: empty,
+    mutate: (current) => {
+      const snap = trim({ ...empty, ...current });
+      if (snap.ops.includes(op)) return snap;
+      if ((snap.seen[visitor] ?? 0) > now - 30_000) return snap;
       snap.total += 1;
+      const day = trafficDayKey();
       snap.days[day] = (snap.days[day] ?? 0) + 1;
       snap.paths[safe] = (snap.paths[safe] ?? 0) + 1;
-      const next = trim(snap);
-      const saved = await writeCloud("traffic", next);
-      if (!saved) {
-        await mkdir(path.dirname(filePath), { recursive: true });
-        await writeFile(filePath, `${JSON.stringify(next, null, 2)}\n`, "utf8");
-      }
-    })
-    .catch(() => undefined);
-  return queue;
+      snap.ops = [op, ...snap.ops];
+      snap.seen[visitor] = now;
+      return trim(snap);
+    },
+    done: (current) => (current.ops ?? []).includes(op) || (current.seen?.[visitor] ?? 0) > now - 30_000,
+  }).catch(() => false);
 }
 
 export async function readTraffic() {

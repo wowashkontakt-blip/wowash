@@ -2,9 +2,23 @@ import "server-only";
 
 import { site } from "@/lib/site";
 
+function resendKey() {
+  return process.env.RESEND_API_KEY?.trim() ?? "";
+}
+
+function configuredFrom() {
+  const from = process.env.MAIL_FROM?.trim() ?? "";
+  if (!from || from.includes("twoja-domena") || from.includes("resend.dev")) return "";
+  return from;
+}
+
+export function customerMailReady() {
+  return Boolean(resendKey() && configuredFrom());
+}
+
 export function mailFromServer() {
-  const key = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.MAIL_FROM?.trim();
+  const key = resendKey();
+  const from = configuredFrom();
   if (!key || !from) return null;
   return { key, from };
 }
@@ -13,15 +27,23 @@ export function mailtoLink(to: string, subject: string, body: string) {
   return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-function sender() {
-  const key = process.env.RESEND_API_KEY?.trim();
+function sender(audience: "customer" | "owner") {
+  const key = resendKey();
   if (!key) return null;
-  const from = process.env.MAIL_FROM?.trim();
-  return { key, from: from && !from.includes("twoja-domena") ? from : "WoWash <onboarding@resend.dev>" };
+  const from = configuredFrom();
+  if (from) return { key, from };
+  if (audience === "customer") return null;
+  return { key, from: "WoWash <onboarding@resend.dev>" };
 }
 
-export async function deliverEmail(input: { to: string; subject: string; text: string; html?: string }) {
-  const config = sender();
+export async function deliverEmail(input: {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  audience?: "customer" | "owner";
+}) {
+  const config = sender(input.audience ?? "owner");
   if (!config) return { ok: false as const, reason: "brak" as const };
 
   const response = await fetch("https://api.resend.com/emails", {

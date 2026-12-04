@@ -8,8 +8,10 @@ import { redirect } from "next/navigation";
 
 import { passwordMatches } from "@/lib/admin-password";
 import { clearAdminSession, isAdmin, setAdminSession } from "@/lib/admin-session";
-import { uploadMedia } from "@/lib/cloud-state";
-import { readRealizations, writeRealizations } from "@/lib/realizations-store";
+import { deleteMedia, uploadMedia } from "@/lib/cloud-state";
+import { imageContentType, imageExtension, imageKind } from "@/lib/image-bytes";
+import { clientIp, clearMarks, ipHash, blocked, mark } from "@/lib/rate-limit";
+import { changeRealizations, readRealizations } from "@/lib/realizations-store";
 import type { Realization, RealizationPhoto } from "@/lib/realizations";
 import { isServiceId } from "@/lib/services";
 
@@ -32,27 +34,14 @@ function slug(value: string) {
   return base || `realizacja-${Date.now()}`;
 }
 
-function extension(file: File) {
-  const fromName = path.extname(file.name).toLowerCase();
-  if ([".jpg", ".jpeg", ".png", ".webp"].includes(fromName)) return fromName === ".jpeg" ? ".jpg" : fromName;
-  if (file.type === "image/png") return ".png";
-  if (file.type === "image/webp") return ".webp";
-  return ".jpg";
-}
-
-function looksLikeImage(bytes: Buffer, kind: string) {
-  if (kind === ".png") return bytes[0] === 0x89 && bytes[1] === 0x50;
-  if (kind === ".webp") return bytes.toString("ascii", 0, 4) === "RIFF";
-  return bytes[0] === 0xff && bytes[1] === 0xd8;
-}
-
-async function saveUpload(file: File, id: string): Promise<string> {
+async function saveUpload(file: File, id: string): Promise<string | null> {
   const bytes = Buffer.from(await file.arrayBuffer());
-  const kind = extension(file);
-  if (!looksLikeImage(bytes, kind)) throw new Error("plik");
-  const name = `${id}-${randomBytes(4).toString("hex")}${kind}`;
-  const remote = await uploadMedia(name, bytes, file.type || "image/jpeg");
+  const kind = imageKind(bytes);
+  if (!kind) return null;
+  const name = `${id}-${randomBytes(4).toString("hex")}${imageExtension(kind)}`;
+  const remote = await uploadMedia(name, bytes, imageContentType(kind));
   if (remote) return remote;
+  if (process.env.VERCEL) return null;
   const directory = path.join(process.cwd(), "public", "realizacje");
   await mkdir(directory, { recursive: true });
   await writeFile(path.join(directory, name), bytes);
@@ -76,10 +65,20 @@ async function guard() {
 
 export async function login(formData: FormData) {
   const password = text(formData, "password", 200);
+  const limitKey = `login:${ipHash(await clientIp())}`;
+  if (await blocked(limitKey, 8, 15 * 60 * 1000)) {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    redirect("/admin/logowanie?blad=limit");
+  }
   const matches = await passwordMatches(password);
-  await new Promise((resolve) => setTimeout(resolve, matches ? 0 : 600));
-  if (!matches) redirect("/admin/logowanie?blad=haslo");
-  await setAdminSession();
+  if (!matches) {
+    await mark(limitKey);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    redirect("/admin/logowanie?blad=haslo");
+  }
+  await clearMarks(limitKey);
+  const opened = await setAdminSession();
+  if (!opened) redirect("/admin/logowanie?blad=sesja");
   redirect("/admin");
 }
 
@@ -105,7 +104,9 @@ export async function saveRealization(formData: FormData) {
 
   const id = requestedId || slug(title);
   const current = items.find((item) => item.id === id);
-  const removed = new Set(formData.getAll("remove").filter((value) => typeof value === "string"));
+  const removed = new Set(
+    formData.getAll("remove").filter((value): value is string => typeof value === "string"),
+  );
   const kept: RealizationPhoto[] = [];
   if (current?.image && !removed.has(current.image)) {
     kept.push({ src: current.image, alt: imageAlt || current.imageAlt });
@@ -126,8 +127,10 @@ export async function saveRealization(formData: FormData) {
   const added: RealizationPhoto[] = [];
   for (const file of uploads) {
     const src = await saveUpload(file, id);
-    added.push({ src, alt: imageAlt || title });
+    if (!src) realizationBack(id, "blad=plik");
+    else added.push({ src, alt: imageAlt || title });
   }
+  for (const src of removed) void deleteMedia(src);
 
   const frames = [...kept, ...added];
   const [cover, ...gallery] = frames;
@@ -144,9 +147,11 @@ export async function saveRealization(formData: FormData) {
     exampleSlot: false,
   };
 
-  const without = items.filter((item) => item.id !== id);
   try {
-    await writeRealizations([...without, next]);
+    await changeRealizations(
+      (current) => [...current.filter((item) => item.id !== id), next],
+      (current) => current.some((item) => item.id === id && item.image === next.image && item.description === description),
+    );
   } catch {
     realizationBack(id, "blad=dysk");
   }
@@ -158,10 +163,18 @@ export async function deleteRealization(formData: FormData) {
   await guard();
   const id = text(formData, "id", 60);
   const items = await readRealizations();
+  const current = items.find((item) => item.id === id);
   try {
-    await writeRealizations(items.filter((item) => item.id !== id));
+    await changeRealizations(
+      (currentItems) => currentItems.filter((item) => item.id !== id),
+      (currentItems) => !currentItems.some((item) => item.id === id),
+    );
   } catch {
     redirect("/admin/realizacje?blad=dysk");
+  }
+  if (current) {
+    void deleteMedia(current.image);
+    for (const frame of current.gallery) void deleteMedia(frame.src);
   }
   refresh();
   redirect("/admin/realizacje?zapis=1");

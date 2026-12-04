@@ -1,9 +1,10 @@
-import { QuoteForm } from "@/components/contact/quote-form";
-import type { ServiceId } from "@/lib/services";
+import { Suspense } from "react";
+
+import { QuoteFormForQuery } from "@/components/contact/quote-form";
 import { readContent } from "@/lib/site-content";
 import { site } from "@/lib/site";
 
-export async function ContactSection({ initialService }: { initialService: ServiceId | "" }) {
+export async function ContactSection() {
   const content = await readContent();
   return (
     <section id="kontakt" className="section-mist">
@@ -45,7 +46,9 @@ export async function ContactSection({ initialService }: { initialService: Servi
             </li>
           </ul>
         </div>
-        <QuoteForm initialService={initialService} serviceOptions={content.services} />
+        <Suspense fallback={<p className="text-sm text-muted">Ładowanie formularza…</p>}>
+          <QuoteFormForQuery serviceOptions={content.services} />
+        </Suspense>
       </div>
     </section>
   );

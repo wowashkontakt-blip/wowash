@@ -127,8 +127,8 @@ export function HeroGallery() {
               <button
                 key={item.src}
                 type="button"
-                aria-label={`Pokaż przykład ${slideIndex + 1}`}
-                aria-current={slideIndex === index}
+                aria-label={`Pokaż zdjęcie: ${item.place}, ${item.caption}`}
+                aria-current={slideIndex === index ? "true" : undefined}
                 className={`h-1.5 rounded-full transition-all duration-500 ${
                   slideIndex === index ? "w-5 bg-white" : "w-1.5 bg-white/55"
                 }`}

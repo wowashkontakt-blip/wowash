@@ -1,5 +1,5 @@
 ---
-description: Quote form uses Zod and never claims photos were emailed
+description: Quote form uses Zod and only confirms what was actually saved or sent
 globs: "**/*{form,quote}*.{ts,tsx}"
 alwaysApply: false
 ---
@@ -10,17 +10,14 @@ Jak w GrygielGitara: schemat Zod w `lib/validations/`, komunikaty po polsku, akc
 
 - Pola: imię, telefon, e-mail, miejscowość, rodzaj usługi, wiadomość, opcjonalne zdjęcia (wiele plików, tylko obrazy, limit rozmiaru).
 - Każde pole ma powiązany `<label>`. Błąd stoi przy polu.
-- Podgląd nie ma płatnej wysyłki. Poprawny tekst może pokazać sukces podglądu i link `mailto:wowashkontakt@gmail.com` z polami tekstowymi.
-- Pliki waliduj w przeglądarce. Napisz wprost, że na podglądzie zapis wysyłki zdjęć podepniemy przy publikacji.
-- Sukces nie mówi, że zdjęcia poszły mailem.
+- Zdjęcia są opcjonalne. Przeglądarka zmniejsza je do JPG, serwer sprawdza bajty i trzyma je poza publiczną stroną.
+- Sukces potwierdza mail tylko wtedy, gdy Resend go przyjął. Gdy mail nie wyszedł, zostaw link `mailto:`.
+- Nie pisz, że zdjęcia poszły na skrzynkę, jeśli są tylko przy zapytaniu w panelu.
 
 ```ts
 // ❌ BAD
 return { ok: true, message: "Zdjęcia wysłane na wowashkontakt@gmail.com." };
 
 // ✅ GOOD
-return {
-  ok: true,
-  message: "Podgląd zapisał treść wyceny. Zdjęcia dołączysz przy publikacji — teraz ich nie wysłaliśmy.",
-};
+return { ok: true, message: "Dziękujemy. Potwierdzenie poszło na podany adres. Zdjęcia (2) są przy zapytaniu." };
 ```

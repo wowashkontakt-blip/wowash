@@ -1,3 +1,5 @@
+import { createHash } from "crypto";
+
 import { recordPageView } from "@/lib/traffic-store";
 
 export const dynamic = "force-dynamic";
@@ -11,20 +13,39 @@ function cleanPath(value: unknown) {
   return path;
 }
 
+const recent = new Map<string, number>();
+
 export async function POST(request: Request) {
   const ua = request.headers.get("user-agent") ?? "";
   if (/bot|crawler|spider|preview|headless/i.test(ua)) {
     return new Response(null, { status: 204 });
   }
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  if (origin && host) {
+    try {
+      if (new URL(origin).host !== host) return new Response(null, { status: 204 });
+    } catch {
+      return new Response(null, { status: 204 });
+    }
+  }
 
   let viewPath = "/";
   try {
     const body = (await request.json()) as { path?: unknown };
+    if (body.path != null && !cleanPath(body.path)) return new Response(null, { status: 204 });
     viewPath = cleanPath(body.path) ?? "/";
   } catch {
     viewPath = "/";
   }
 
-  await recordPageView(viewPath);
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const visitor = createHash("sha256").update(`wowash-ip:${ip}`).digest("hex").slice(0, 20);
+  const now = Date.now();
+  if (recent.size > 500) recent.clear();
+  if ((recent.get(visitor) ?? 0) > now - 30_000) return new Response(null, { status: 204 });
+  recent.set(visitor, now);
+
+  await recordPageView(viewPath, visitor);
   return new Response(null, { status: 204 });
 }

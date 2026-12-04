@@ -59,7 +59,10 @@ export function ContentForm({ initial }: { initial: SiteContent }) {
   function save() {
     setMessage("");
     start(async () => {
-      const result = await saveSiteContent(content, towns);
+      const result = await saveSiteContent(
+        { ...content, towns: content.towns.map(({ name, lat, lng }) => ({ name, lat, lng })) },
+        towns,
+      );
       setOk(result.ok);
       setMessage(result.message);
     });
@@ -288,7 +291,7 @@ export function ContentForm({ initial }: { initial: SiteContent }) {
             Dodaj
           </button>
         </div>
-        <p className="mt-2 text-sm text-[#3d4f66]">Po zapisie pinezki obejmują całą listę, w tej kolejności.</p>
+        <p className="mt-2 text-sm text-[#3d4f66]">Po zapisie granice obejmują całą listę, w tej kolejności.</p>
       </section>
     ),
     faq: (

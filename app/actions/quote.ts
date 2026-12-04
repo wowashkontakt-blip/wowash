@@ -3,6 +3,8 @@
 import { addInquiry, recentInquiry } from "@/lib/inquiries-store";
 import { fillLetter, letterHtml, readLetters } from "@/lib/letters";
 import { deliverEmail } from "@/lib/mail";
+import { saveQuotePhoto, quotePhotoHref, type QuotePhoto } from "@/lib/quote-photos";
+import { clientIp, guardLimits, ipHash } from "@/lib/rate-limit";
 import { serviceTitle } from "@/lib/services";
 import { site } from "@/lib/site";
 import { quoteMailto, quoteSchema, type QuoteValues } from "@/lib/validations/quote";
@@ -14,12 +16,34 @@ export type QuoteActionState = {
   mailto?: string;
 };
 
+const savedNote = "Dziękujemy. Potwierdzenie poszło na podany adres, a zapytanie jest w panelu.";
+const ownerOnlyNote = "Zapytanie doszło do nas. Potwierdzenie na podany adres nie wyszło — odezwiemy się i tak.";
+const mailFailedNote = "Zapytanie zapisaliśmy, ale mail z serwera nie wyszedł.";
+const keptNote = "To zapytanie już mamy. Odezwiemy się na podany adres.";
+
+function oneLine(value: string) {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
+async function filesFrom(formData: FormData) {
+  const saved: QuotePhoto[] = [];
+  let failed = 0;
+  const files = formData.getAll("photos").filter((value): value is File => value instanceof File && value.size > 0);
+  for (const file of files.slice(0, 8)) {
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const photo = await saveQuotePhoto(bytes);
+    if (photo) saved.push(photo);
+    else failed += 1;
+  }
+  return { saved, failed, attached: files.length > 0 };
+}
+
 export async function submitQuote(
   _previous: QuoteActionState,
   formData: FormData,
 ): Promise<QuoteActionState> {
   if (String(formData.get("website") ?? "").trim()) {
-    return { ok: true, message: "Dziękujemy. Odezwiemy się z wyceną." };
+    return { ok: true, message: savedNote };
   }
   const parsed = quoteSchema.safeParse({
     name: formData.get("name"),
@@ -38,48 +62,74 @@ export async function submitQuote(
     };
   }
 
-  if (await recentInquiry(parsed.data.email)) {
-    return { ok: true, message: "To zapytanie już mamy. Odezwiemy się na podany adres." };
+  const email = parsed.data.email.toLowerCase();
+  const hash = ipHash(await clientIp());
+  const allowed = await guardLimits([
+    { key: `quote-ip:${hash}`, limit: 5, windowMs: 10 * 60 * 1000 },
+    { key: `quote-mail:${email}`, limit: 3, windowMs: 10 * 60 * 1000 },
+    { key: "quote-all", limit: 40, windowMs: 60 * 60 * 1000 },
+  ]);
+  if (!allowed || (await recentInquiry(email))) {
+    return { ok: true, message: keptNote };
   }
 
+  const photos = await filesFrom(formData);
+  const photoNote = photos.saved.length
+    ? ` Zdjęcia (${photos.saved.length}) są przy zapytaniu.`
+    : photos.attached
+      ? " Zdjęć nie udało się zapisać — dopisz je w odpowiedzi na mail."
+      : "";
+
   try {
-    await addInquiry(parsed.data);
+    await addInquiry(parsed.data, photos.saved);
   } catch {
     return {
       ok: true,
-      message: "Treść wyceny jest gotowa do wiadomości. Zdjęć na tym podglądzie nie wysłaliśmy.",
+      message: "Nie zapisaliśmy zapytania na serwerze. Możesz wysłać treść mailem. Zdjęć w tej treści nie ma.",
       mailto: quoteMailto(parsed.data),
     };
   }
 
   const fields = {
-    imie: parsed.data.name,
-    telefon: parsed.data.phone,
-    email: parsed.data.email,
-    miejscowosc: parsed.data.city,
+    imie: oneLine(parsed.data.name),
+    telefon: oneLine(parsed.data.phone),
+    email: oneLine(parsed.data.email),
+    miejscowosc: oneLine(parsed.data.city),
     usluga: serviceTitle(parsed.data.service),
     wiadomosc: parsed.data.message,
   };
   const letters = await readLetters();
-  const customerBody = fillLetter(letters.customer.body, fields);
-  const ownerBody = fillLetter(letters.owner.body, fields);
-  await Promise.all([
+  const customerBody = `${fillLetter(letters.customer.body, fields)}${
+    photos.saved.length ? "\n\nZdjęcia powierzchni doszły razem z zapytaniem." : ""
+  }`;
+  const links = (
+    await Promise.all(photos.saved.map((photo) => quotePhotoHref(photo.name, 60 * 60 * 24 * 7)))
+  ).filter((link): link is string => Boolean(link && link.startsWith("http")));
+  const ownerBody = `${fillLetter(letters.owner.body, fields)}${
+    links.length ? `\n\nZdjęcia:\n${links.join("\n")}` : photos.saved.length ? "\n\nZdjęcia są w panelu." : ""
+  }`;
+  const [customer, owner] = await Promise.all([
     deliverEmail({
       to: parsed.data.email,
       subject: fillLetter(letters.customer.subject, fields).slice(0, 140),
       text: customerBody,
       html: letterHtml(customerBody),
+      audience: "customer",
     }),
     deliverEmail({
       to: site.email,
       subject: fillLetter(letters.owner.subject, fields).slice(0, 140),
       text: ownerBody,
       html: letterHtml(ownerBody),
+      audience: "owner",
     }),
   ]);
 
+  if (owner.ok && customer.ok) return { ok: true, message: `${savedNote}${photoNote}` };
+  if (owner.ok) return { ok: true, message: `${ownerOnlyNote}${photoNote}` };
   return {
     ok: true,
-    message: "Dziękujemy. Potwierdzenie poszło na podany adres, a zapytanie jest w panelu.",
+    message: `${mailFailedNote}${photoNote}`,
+    mailto: quoteMailto(parsed.data),
   };
 }

@@ -2,6 +2,7 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
+import { lookupPlace, ringsFor, type Ring } from "@/lib/area-boundaries";
 import { readCloud, writeCloud } from "@/lib/cloud-state";
 import { sectionIds, type MapTown, type SectionId, type SiteContent, type TextPair } from "@/lib/content-types";
 import { faq as faqSeed } from "@/lib/faq";
@@ -43,6 +44,30 @@ function text(value: unknown, fallback: string, max: number) {
   return trimmed || fallback;
 }
 
+function withoutBase(value: string) {
+  return value
+    .replace(/Baza znajduje się w Koninie\s*\(62-500\)\.\s*/g, "Dojazd z Konina (62-500). ")
+    .replace(/Baza znajduje się w Koninie\.\s*/g, "Dojazd z Konina (62-500). ");
+}
+
+function storedRings(value: unknown): Ring[] {
+  if (!Array.isArray(value)) return [];
+  const rings: Ring[] = [];
+  for (const ring of value.slice(0, 3)) {
+    if (!Array.isArray(ring)) continue;
+    const points: Ring = [];
+    for (const point of ring.slice(0, 800)) {
+      if (!Array.isArray(point) || point.length < 2) continue;
+      const lat = Number(point[0]);
+      const lng = Number(point[1]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+      points.push([lat, lng]);
+    }
+    if (points.length >= 4) rings.push(points);
+  }
+  return rings;
+}
+
 function pairList(value: unknown, fallback: TextPair[], titleMax: number, textMax: number) {
   if (!Array.isArray(value)) return fallback;
   const next = fallback.map((item, index) => {
@@ -57,19 +82,28 @@ function pairList(value: unknown, fallback: TextPair[], titleMax: number, textMa
   return next;
 }
 
+function withKnownRings(towns: MapTown[]): MapTown[] {
+  return towns.map((town) => ({
+    ...town,
+    rings: town.rings?.length ? town.rings : ringsFor(town.name),
+  }));
+}
+
 function towns(value: unknown): MapTown[] {
-  if (!Array.isArray(value)) return defaultContent.towns;
+  if (!Array.isArray(value)) return withKnownRings(defaultContent.towns);
   const next = value
     .map((item) => {
       if (!item || typeof item !== "object") return null;
-      const row = item as { name?: unknown; lat?: unknown; lng?: unknown };
+      const row = item as { name?: unknown; lat?: unknown; lng?: unknown; rings?: unknown };
       if (typeof row.name !== "string" || typeof row.lat !== "number" || typeof row.lng !== "number") return null;
       const name = row.name.trim().slice(0, 60);
       if (!name || !Number.isFinite(row.lat) || !Number.isFinite(row.lng)) return null;
-      return { name, lat: row.lat, lng: row.lng };
+      const rings = storedRings(row.rings);
+      const town: MapTown = { name, lat: row.lat, lng: row.lng, rings: rings.length ? rings : ringsFor(name) };
+      return town;
     })
     .filter((item): item is MapTown => item !== null);
-  return next.length ? next.slice(0, 24) : defaultContent.towns;
+  return withKnownRings(next.length ? next.slice(0, 24) : defaultContent.towns);
 }
 
 export function normalizeContent(value: unknown): SiteContent {
@@ -91,7 +125,7 @@ export function normalizeContent(value: unknown): SiteContent {
     (id, record, fallback) => ({
       id,
       question: text(record?.question, fallback.question, 120),
-      answer: text(record?.answer, fallback.answer, 500),
+      answer: withoutBase(text(record?.answer, fallback.answer, 500)),
     }),
   );
   const sectionOrder = normalizeOrder(row.sectionOrder);
@@ -99,7 +133,7 @@ export function normalizeContent(value: unknown): SiteContent {
     tagline: text(row.tagline, defaultContent.tagline, 160),
     about: text(row.about, defaultContent.about, 600),
     reach: text(row.reach, defaultContent.reach, 80),
-    area: text(row.area, defaultContent.area, 400),
+    area: withoutBase(text(row.area, defaultContent.area, 400)),
     hours: text(row.hours, defaultContent.hours, 80),
     towns: towns(row.towns),
     services,
@@ -142,37 +176,15 @@ function orderedById<Id extends string, Fallback extends { id: Id }, Result>(
 
 export const readContent = unstable_cache(
   async () => normalizeContent(await readCloud<unknown>("site")),
-  ["site-content-v1"],
+  ["site-content-v2"],
   { tags: ["site-content"], revalidate: 3600 },
 );
 
-async function locate(query: string) {
-  const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.searchParams.set("q", query);
-  url.searchParams.set("format", "json");
-  url.searchParams.set("limit", "1");
-  url.searchParams.set("countrycodes", "pl");
-  const response = await fetch(url, {
-    headers: {
-      Accept: "application/json",
-      "User-Agent": "WoWash-site/1.0 (wowashkontakt@gmail.com)",
-    },
-    cache: "no-store",
-  });
-  if (!response.ok) return null;
-  const rows = (await response.json()) as { lat?: string; lon?: string }[];
-  const row = rows[0];
-  if (!row) return null;
-  const lat = Number(row.lat);
-  const lng = Number(row.lon);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  return { lat, lng };
-}
-
 export async function geocodeTown(name: string) {
-  const near = await locate(`${name}, województwo wielkopolskie, Polska`);
-  if (near) return near;
-  return locate(`${name}, Polska`);
+  const near = await lookupPlace(`${name}, województwo wielkopolskie, Polska`);
+  if (near?.rings.length) return near;
+  const wider = await lookupPlace(`${name}, Polska`);
+  return wider?.rings.length ? wider : null;
 }
 
 export async function saveContent(input: SiteContent, townNames: string[]) {
@@ -187,14 +199,15 @@ export async function saveContent(input: SiteContent, townNames: string[]) {
     const clipped = name.slice(0, 60);
     const match = known.find((town) => town.name.toLocaleLowerCase("pl") === clipped.toLocaleLowerCase("pl"));
     if (match) {
-      nextTowns.push({ name: clipped, lat: match.lat, lng: match.lng });
+      const rings = match.rings?.length ? match.rings : ringsFor(clipped);
+      nextTowns.push(ringsFor(clipped).length ? { name: clipped, lat: match.lat, lng: match.lng } : { name: clipped, lat: match.lat, lng: match.lng, rings });
       continue;
     }
     if (lookups > 0) await new Promise((resolve) => setTimeout(resolve, 1100));
     lookups += 1;
     const point = await geocodeTown(clipped);
-    if (!point) return { ok: false as const, message: `Nie znalazłem „${clipped}” na mapie.` };
-    nextTowns.push({ name: clipped, ...point });
+    if (!point) return { ok: false as const, message: `Nie znalazłem granicy „${clipped}” na mapie.` };
+    nextTowns.push({ name: clipped, lat: point.lat, lng: point.lng, rings: point.rings });
   }
 
   const content: SiteContent = { ...base, towns: nextTowns };

@@ -1,4 +1,5 @@
-import { getSiteUrl, siteDescription, siteTitle } from "@/lib/seo";
+import { getSiteUrl } from "@/lib/seo";
+import { readContent } from "@/lib/site-content";
 import { site } from "@/lib/site";
 
 const checks = [
@@ -11,7 +12,10 @@ const checks = [
   "Adres kanoniczny wskazuje na tę jedną stronę.",
 ];
 
-export default function SeoPage() {
+export default async function SeoPage() {
+  const content = await readContent();
+  const title = `WoWash — ${content.tagline}`.replace(/\s+/g, " ").trim();
+  const description = content.about.replace(/\s+/g, " ").trim().slice(0, 180);
   const origin = getSiteUrl();
 
   return (
@@ -31,11 +35,11 @@ export default function SeoPage() {
         <dl className="mt-4 space-y-3 text-sm">
           <div>
             <dt className="font-semibold">Tytuł</dt>
-            <dd className="text-[#3d4f66]">{siteTitle}</dd>
+            <dd className="text-[#3d4f66]">{title}</dd>
           </div>
           <div>
             <dt className="font-semibold">Opis</dt>
-            <dd className="text-[#3d4f66]">{siteDescription}</dd>
+            <dd className="text-[#3d4f66]">{description}</dd>
           </div>
           <div>
             <dt className="font-semibold">Adres</dt>

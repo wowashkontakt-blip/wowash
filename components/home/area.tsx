@@ -19,7 +19,7 @@ export async function Area() {
         <div className="min-w-0 rounded-[1.5rem] border border-line bg-white p-3 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.35)]">
           <AreaMap towns={content.towns} />
           <p className="px-2 pt-3 pb-1 text-sm text-muted">
-            Numer przy pinezce odpowiada miejscowości. Kliknięcie nazwy przybliża mapę.
+            Wybierz miejscowość, żeby przybliżyć jej granicę.
           </p>
         </div>
       </div>

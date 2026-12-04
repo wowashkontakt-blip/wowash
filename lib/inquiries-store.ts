@@ -1,10 +1,11 @@
 import "server-only";
 
 import { randomBytes } from "crypto";
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { readFile } from "fs/promises";
 import path from "path";
 
-import { readCloud, writeCloud } from "@/lib/cloud-state";
+import { mergeJson, readCloud } from "@/lib/cloud-state";
+import { quotePhotoName, type QuotePhoto } from "@/lib/quote-photos";
 import { isServiceId, type ServiceId } from "@/lib/services";
 import type { QuoteValues } from "@/lib/validations/quote";
 
@@ -20,6 +21,7 @@ export type Inquiry = {
   service: ServiceId;
   message: string;
   status: InquiryStatus;
+  photos: QuotePhoto[];
 };
 
 export type SentMail = {
@@ -60,6 +62,7 @@ function inquiry(value: unknown): Inquiry | null {
     service: row.service,
     message: typeof row.message === "string" ? row.message : "",
     status,
+    photos: Array.isArray(row.photos) ? row.photos.map(quotePhotoName).filter((item): item is QuotePhoto => item !== null) : [],
   };
 }
 
@@ -91,12 +94,23 @@ async function readFileSafe(): Promise<MailFile> {
   }
 }
 
-async function writeFileSafe(data: MailFile) {
-  const next = pack(data);
-  const saved = await writeCloud("poczta", next);
-  if (saved) return;
-  await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+async function updateMail(mutate: (data: MailFile) => MailFile, done: (data: MailFile) => boolean) {
+  return mergeJson<MailFile>({
+    name: "poczta",
+    filePath,
+    fallback: empty(),
+    mutate: (current) => pack(mutate(normalizeMail(current))),
+    done: (current) => done(normalizeMail(current)),
+  });
+}
+
+function normalizeMail(data: Partial<MailFile> | null): MailFile {
+  return pack({
+    inquiries: Array.isArray(data?.inquiries)
+      ? data.inquiries.map(inquiry).filter((item): item is Inquiry => item !== null)
+      : [],
+    sent: Array.isArray(data?.sent) ? data.sent.filter((item) => item && typeof item === "object") : [],
+  });
 }
 
 export async function readMail() {
@@ -116,8 +130,7 @@ export async function recentInquiry(email: string) {
   );
 }
 
-export async function addInquiry(values: QuoteValues) {
-  const data = await readFileSafe();
+export async function addInquiry(values: QuoteValues, photos: QuotePhoto[] = []) {
   const next: Inquiry = {
     id: randomBytes(6).toString("hex"),
     createdAt: new Date().toISOString(),
@@ -128,14 +141,20 @@ export async function addInquiry(values: QuoteValues) {
     service: values.service,
     message: values.message,
     status: "nowe",
+    photos,
   };
-  data.inquiries.unshift(next);
-  await writeFileSafe(data);
+  const saved = await updateMail(
+    (data) => {
+      if (data.inquiries.some((item) => item.id === next.id)) return data;
+      return { ...data, inquiries: [next, ...data.inquiries] };
+    },
+    (data) => data.inquiries.some((item) => item.id === next.id),
+  );
+  if (!saved) throw new Error("zapis");
   return next;
 }
 
 export async function recordSentMail(entry: Omit<SentMail, "id" | "at"> & { inquiryId?: string }) {
-  const data = await readFileSafe();
   const sent: SentMail = {
     id: randomBytes(6).toString("hex"),
     at: new Date().toISOString(),
@@ -145,12 +164,21 @@ export async function recordSentMail(entry: Omit<SentMail, "id" | "at"> & { inqu
     via: entry.via,
     inquiryId: entry.inquiryId,
   };
-  data.sent.unshift(sent);
-  if (entry.inquiryId) {
-    data.inquiries = data.inquiries.map((item) =>
-      item.id === entry.inquiryId ? { ...item, status: entry.via === "serwer" ? "wyslane" : "poczta" } : item,
-    );
-  }
-  await writeFileSafe(data);
+  const saved = await updateMail(
+    (data) => {
+      if (data.sent.some((item) => item.id === sent.id)) return data;
+      return {
+        ...data,
+        sent: [sent, ...data.sent],
+        inquiries: entry.inquiryId
+          ? data.inquiries.map((item) =>
+              item.id === entry.inquiryId ? { ...item, status: entry.via === "serwer" ? "wyslane" : "poczta" } : item,
+            )
+          : data.inquiries,
+      };
+    },
+    (data) => data.sent.some((item) => item.id === sent.id),
+  );
+  if (!saved) throw new Error("zapis");
   return sent;
 }

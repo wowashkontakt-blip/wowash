@@ -500,3 +500,67 @@ h3 {
 .skip-link:focus {
   top: 1rem;
 }
+
+.area-map .leaflet-pane,
+.area-map .leaflet-top,
+.area-map .leaflet-bottom {
+  z-index: 1;
+}
+
+.area-label-icon {
+  background: none !important;
+  border: none !important;
+  pointer-events: none;
+}
+
+.area-name {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  visibility: hidden;
+  border-left: 4px solid var(--ink, #2563eb);
+  border-radius: 10px;
+  background: #fff;
+  padding: 5px 10px;
+  color: #071428;
+  font: 700 13px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 18px rgba(7, 20, 40, 0.2);
+  transform: translate(-50%, -50%);
+}
+
+.area-name.is-placed {
+  visibility: visible;
+  animation: area-label-in 0.35s ease var(--delay, 0ms) both;
+}
+
+.area-name.is-active {
+  box-shadow: 0 0 0 2px var(--ink, #2563eb), 0 10px 20px rgba(7, 20, 40, 0.25);
+}
+
+@keyframes area-label-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .area-name {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .area-name {
+    animation: none;
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}

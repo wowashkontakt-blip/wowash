@@ -1,6 +1,7 @@
 import { sendClientMail } from "@/app/actions/mail";
 import { readMail } from "@/lib/inquiries-store";
 import { mailtoLink, mailFromServer } from "@/lib/mail";
+import { quotePhotoHref } from "@/lib/quote-photos";
 import { plDate } from "@/lib/pl-date";
 import { serviceTitle } from "@/lib/services";
 import { site } from "@/lib/site";
@@ -25,7 +26,15 @@ export default async function MailPage({
 }) {
   const params = await searchParams;
   const mail = await readMail();
-  const selected = mail.inquiries.find((item) => item.id === params.zapytanie);
+  const inquiries = await Promise.all(
+    mail.inquiries.map(async (item) => ({
+      ...item,
+      photoLinks: (
+        await Promise.all(item.photos.map((photo) => quotePhotoHref(photo.name, 60 * 60)))
+      ).filter((link): link is string => Boolean(link)),
+    })),
+  );
+  const selected = inquiries.find((item) => item.id === params.zapytanie);
   const prepared = mail.sent.find((item) => item.id === params.list);
   const draft = selected
     ? draftFor(selected.name, selected.city, serviceTitle(selected.service))
@@ -41,7 +50,7 @@ export default async function MailPage({
         <p className="mt-2 max-w-2xl text-sm text-[#3d4f66]">
           {serverReady
             ? "Zapytania z formularza lądują tutaj. Odpowiedź wychodzi z serwera na adres klienta."
-            : "Zapytania z formularza lądują tutaj. Bez klucza wysyłki otwiera się poczta WoWash, już zaadresowana do klienta."}
+            : "Zapytania i zdjęcia lądują tutaj. Mail do klienta wyjdzie z serwera, gdy w Resend będzie zweryfikowana domena i ustawisz MAIL_FROM. Do tego czasu treść otwiera się w poczcie WoWash."}
         </p>
       </div>
 
@@ -116,11 +125,11 @@ export default async function MailPage({
 
       <section className="overflow-hidden rounded-2xl border border-[#d7e2ee] bg-white">
         <h2 className="border-b border-[#e6eef6] px-5 py-4 text-xl">Zapytania z formularza</h2>
-        {mail.inquiries.length === 0 ? (
+        {inquiries.length === 0 ? (
           <p className="px-5 py-6 text-sm text-[#3d4f66]">Brak zapytań.</p>
         ) : (
           <ul className="divide-y divide-[#e6eef6]">
-            {mail.inquiries.map((item) => (
+            {inquiries.map((item) => (
               <li key={item.id} className="px-5 py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -135,6 +144,17 @@ export default async function MailPage({
                       {serviceTitle(item.service)} · {plDate(item.createdAt)}
                     </p>
                     <p className="mt-2 text-sm">{item.message}</p>
+                    {item.photoLinks.length > 0 ? (
+                      <ul className="mt-3 flex flex-wrap gap-2">
+                        {item.photoLinks.map((link) => (
+                          <li key={link}>
+                            <a href={link} target="_blank" rel="noopener noreferrer">
+                              <img src={link} alt={`Zdjęcie do wyceny od ${item.name}`} className="h-16 w-16 rounded-lg object-cover" />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </div>
                   <a href={`/admin/poczta?zapytanie=${item.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a]">
                     Odpowiedz

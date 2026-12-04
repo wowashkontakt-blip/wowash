@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { faq } from "@/lib/faq";
-import { googleReviews, reviewsSummary } from "@/lib/reviews";
 import { services } from "@/lib/services";
 import { site } from "@/lib/site";
 
@@ -12,10 +11,17 @@ export const siteTitle = "WoWash — mycie ciśnieniowe kostki i elewacji, Konin
 
 export function getSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
-  if (explicit) return explicit;
+  if (explicit && !explicit.includes("twoja-domena")) return explicit;
+  // VERCEL_URL is the deployment host and changes on every build. The project domain stays stable.
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL?.replace(/\/$/, "");
+  if (production) return `https://${production}`;
   const vercel = process.env.VERCEL_URL?.replace(/\/$/, "");
   if (vercel) return `https://${vercel}`;
   return "http://localhost:3000";
+}
+
+export function jsonLd(data: unknown) {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
 export function pageMetadata(options: {
@@ -106,23 +112,6 @@ export function localBusinessJsonLd(content?: {
       })),
     },
     description: about,
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: reviewsSummary.ratingNumeric,
-      reviewCount: reviewsSummary.count,
-      bestRating: 5,
-      worstRating: 1,
-    },
-    review: googleReviews.map((item) => ({
-      "@type": "Review",
-      author: { "@type": "Person", name: item.author },
-      reviewRating: {
-        "@type": "Rating",
-        ratingValue: item.rating,
-        bestRating: 5,
-      },
-      reviewBody: item.text,
-    })),
   };
 }
 

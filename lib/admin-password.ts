@@ -1,9 +1,12 @@
 import "server-only";
 
-import { createHash, randomBytes, timingSafeEqual } from "crypto";
+import { randomBytes, scrypt, timingSafeEqual, createHash } from "crypto";
+import { promisify } from "util";
 
 import { readCloud, writeCloud } from "@/lib/cloud-state";
-import { site } from "@/lib/site";
+
+const scryptAsync = promisify(scrypt);
+const SCRYPT_KEY = 32;
 
 type PasswordFile = { hash?: unknown };
 
@@ -11,11 +14,9 @@ function sha256(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function same(left: string, right: string) {
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
+function same(left: Buffer, right: Buffer) {
+  if (left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
 }
 
 function envPassword() {
@@ -25,62 +26,44 @@ function envPassword() {
   return "wowash-podglad";
 }
 
-export async function activePasswordHash() {
+async function hashPassword(plain: string) {
+  const salt = randomBytes(16);
+  const key = (await scryptAsync(plain, salt, SCRYPT_KEY)) as Buffer;
+  return `scrypt$${salt.toString("hex")}$${key.toString("hex")}`;
+}
+
+async function verifyScrypt(plain: string, stored: string) {
+  const [, saltHex, keyHex] = stored.split("$");
+  if (!saltHex || !keyHex || saltHex.length !== 32 || keyHex.length !== SCRYPT_KEY * 2) return false;
+  const salt = Buffer.from(saltHex, "hex");
+  const expected = Buffer.from(keyHex, "hex");
+  const key = (await scryptAsync(plain, salt, expected.length)) as Buffer;
+  return same(key, expected);
+}
+
+async function storedHash() {
   const stored = await readCloud<PasswordFile>("admin");
-  if (stored && typeof stored.hash === "string" && stored.hash.length === 64) return stored.hash;
-  const plain = envPassword();
-  if (!plain) return "";
-  return sha256(plain);
+  if (!stored || typeof stored.hash !== "string") return "";
+  if (stored.hash.startsWith("scrypt$") || /^[a-f0-9]{64}$/.test(stored.hash)) return stored.hash;
+  return "";
+}
+
+export async function activePasswordHash() {
+  const stored = await storedHash();
+  if (stored) return stored;
+  return envPassword() ? "env" : "";
 }
 
 export async function passwordMatches(plain: string) {
-  const expected = await activePasswordHash();
+  const stored = await storedHash();
+  if (stored.startsWith("scrypt$")) return verifyScrypt(plain, stored);
+  const expected = stored || (envPassword() ? sha256(envPassword()) : "");
   if (!expected) return false;
-  return same(sha256(plain), expected);
-}
-
-export function sessionToken(hash: string) {
-  return sha256(`wowash-admin:${hash}`);
+  return same(Buffer.from(sha256(plain)), Buffer.from(expected));
 }
 
 export async function storePassword(plain: string) {
-  const hash = sha256(plain);
+  const hash = await hashPassword(plain);
   const saved = await writeCloud("admin", { hash });
   return saved ? hash : null;
-}
-
-export function newPassword() {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-  const bytes = randomBytes(12);
-  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
-}
-
-function fromAddress() {
-  const from = process.env.MAIL_FROM?.trim() ?? "";
-  if (from && !from.includes("twoja-domena")) return from;
-  return "WoWash <onboarding@resend.dev>";
-}
-
-export async function emailPassword(plain: string) {
-  const key = process.env.RESEND_API_KEY?.trim();
-  if (!key) return { ok: false as const, message: "Brak klucza Resend." };
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: fromAddress(),
-      to: [site.email],
-      subject: "Nowe hasło do panelu WoWash",
-      text: `Dzień dobry,\n\nhasło do panelu WoWash zostało zmienione.\n\nNowe hasło: ${plain}\n\nWejście: ${process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://wowash-seven.vercel.app"}/admin\n\nWoWash`,
-    }),
-  });
-
-  if (!response.ok) {
-    return { ok: false as const, message: "Resend nie przyjął wiadomości. Hasło nie zostało zmienione." };
-  }
-  return { ok: true as const, message: `Nowe hasło poszło na ${site.email}.` };
 }

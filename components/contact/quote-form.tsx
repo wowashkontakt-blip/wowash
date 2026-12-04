@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 
 import { submitQuote, type QuoteActionState } from "@/app/actions/quote";
-import { services, type ServiceId } from "@/lib/services";
+import { isServiceId, services, type ServiceId } from "@/lib/services";
 import { cn } from "@/lib/utils";
 import { quotePhotoError, type QuoteValues } from "@/lib/validations/quote";
 
@@ -19,6 +20,35 @@ type ControlProps = {
   "aria-describedby"?: string;
 };
 
+export function QuoteFormForQuery({
+  serviceOptions,
+}: {
+  serviceOptions: readonly { id: ServiceId; title: string }[];
+}) {
+  const params = useSearchParams();
+  const value = params.get("usluga");
+  const initialService = value && isServiceId(value) ? value : "";
+  return <QuoteForm key={initialService} initialService={initialService} serviceOptions={serviceOptions} />;
+}
+
+async function compressPhoto(file: File) {
+  const bitmap = await createImageBitmap(file);
+  const maxEdge = 1600;
+  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("zdjecie");
+  context.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.72));
+  if (!blob) throw new Error("zdjecie");
+  return new File([blob], "zdjecie.jpg", { type: "image/jpeg" });
+}
+
 export function QuoteForm({
   initialService,
   serviceOptions = services,
@@ -27,6 +57,8 @@ export function QuoteForm({
   serviceOptions?: readonly { id: ServiceId; title: string }[];
 }) {
   const [state, formAction, pending] = useActionState(submitQuote, initialState);
+  const [preparing, setPreparing] = useState(false);
+  const [, startTransition] = useTransition();
   const [fileError, setFileError] = useState<string | null>(null);
   const [fileNames, setFileNames] = useState<string[]>([]);
   const photosRef = useRef<HTMLInputElement>(null);
@@ -38,11 +70,26 @@ export function QuoteForm({
     feedbackRef.current?.focus();
   }, [state]);
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     const files = Array.from(photosRef.current?.files ?? []);
     const error = quotePhotoError(files);
     setFileError(error);
-    if (error) event.preventDefault();
+    if (error) return;
+    setPreparing(true);
+    const data = new FormData(event.currentTarget);
+    data.delete("photos");
+    try {
+      for (const file of files) data.append("photos", await compressPhoto(file));
+    } catch {
+      setFileError("Tego zdjęcia nie dało się odczytać. Zapisz je jako JPG.");
+      setPreparing(false);
+      return;
+    }
+    setPreparing(false);
+    startTransition(() => {
+      formAction(data);
+    });
   }
 
   function onPhotosChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -90,7 +137,8 @@ export function QuoteForm({
       <div>
         <h3 className="text-xl font-semibold">Dane do wyceny</h3>
         <p className="mt-2 text-sm text-muted">
-          Po wysłaniu dostaniesz potwierdzenie na e-mail. Zdjęć na tym etapie nie dołączamy — możesz je dosłać w odpowiedzi.
+          Po wysłaniu zapisujemy zapytanie. Potwierdzenie na e-mail wychodzi, gdy poczta serwera je przyjmie. Zdjęcia
+          powierzchni możesz dodać tutaj — trafiają do wyceny, nie na publiczną stronę.
         </p>
       </div>
       <input
@@ -187,8 +235,7 @@ export function QuoteForm({
           )}
         />
         <p id={photosHintId} className="mt-1 text-sm text-muted">
-          Tylko obrazy, najwyżej 8 plików, do 8 MB każdy. Na podglądzie sprawdzamy typ i rozmiar.
-          Dołączenie zdjęć podepniemy przy publikacji — teraz ich nie wysyłamy.
+          JPG, PNG lub WEBP, najwyżej 8 plików, do 8 MB każdy. Przed wysłaniem zmniejszamy je w przeglądarce.
         </p>
         {fileNames.length > 0 ? (
           <ul className="mt-2 space-y-1 text-sm text-muted">
@@ -208,12 +255,17 @@ export function QuoteForm({
 
       {feedback}
 
+      <p className="text-sm text-muted">
+        Imię, telefon, e-mail, miejscowość, opis i zdjęcia zapisujemy tylko po to, żeby przygotować wycenę i odezwać się
+        w sprawie zlecenia. Nie sprzedajemy tych danych. Zostają w poczcie WoWash, dopóki zapytanie jest potrzebne.
+      </p>
+
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || preparing}
         className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#4C1D95] to-[#2563EB] px-5 font-semibold text-white disabled:opacity-70 sm:w-auto"
       >
-        {pending ? "Wysyłanie…" : "Wyślij zapytanie"}
+        {preparing ? "Przygotowuję zdjęcia…" : pending ? "Wysyłanie…" : "Wyślij zapytanie"}
       </button>
     </form>
   );

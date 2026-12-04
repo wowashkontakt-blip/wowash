@@ -1,7 +1,5 @@
 import { login } from "@/app/actions/admin";
-import { sendFreshPassword } from "@/app/actions/password";
 import { activePasswordHash } from "@/lib/admin-password";
-import { site } from "@/lib/site";
 
 export default async function AdminLoginPage({
   searchParams,
@@ -13,10 +11,10 @@ export default async function AdminLoginPage({
   const error =
     params.blad === "haslo"
       ? "Hasło się nie zgadza."
-      : params.blad === "mail"
-        ? "Mail z nowym hasłem nie wyszedł. Stare hasło nadal działa."
-        : params.blad === "zapis"
-          ? "Mail wyszedł, ale zapis hasła się nie udał."
+      : params.blad === "limit"
+        ? "Za dużo prób. Odczekaj 15 minut."
+        : params.blad === "sesja"
+          ? "Hasło pasuje, ale sesja nie wstała. Spróbuj jeszcze raz."
           : "";
 
   return (
@@ -40,11 +38,6 @@ export default async function AdminLoginPage({
             className="mt-1 min-h-11 w-full rounded-xl border border-line px-3"
           />
         </div>
-        {params.wyslane ? (
-          <p role="status" className="text-sm font-medium text-[#166534]">
-            Nowe hasło poszło na {site.email}.
-          </p>
-        ) : null}
         {error ? (
           <p role="alert" className="text-sm font-medium text-red-800">
             {error}
@@ -60,11 +53,6 @@ export default async function AdminLoginPage({
           className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#4C1D95] to-[#2563EB] px-5 font-semibold text-white"
         >
           Wejdź
-        </button>
-      </form>
-      <form action={sendFreshPassword} className="mt-4">
-        <button type="submit" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a] underline-offset-4 hover:underline">
-          Wyślij nowe hasło na {site.email}
         </button>
       </form>
     </main>

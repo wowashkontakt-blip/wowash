@@ -43,6 +43,10 @@ export const realizations: readonly Realization[] = [
         src: "/realizacje/goslawice-naroznik.jpg",
         alt: "Narożnik domu w Gosławicach po malowaniu elewacji.",
       },
+      {
+        src: "/realizacje/goslawice-porownanie.jpg",
+        alt: "Porównanie elewacji w Gosławicach: po lewej szara ściana z zaciekami, po prawej ta sama ściana po malowaniu na jasny kolor.",
+      },
     ],
     placeholder: false,
     exampleSlot: false,

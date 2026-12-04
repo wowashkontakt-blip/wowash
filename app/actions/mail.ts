@@ -24,7 +24,7 @@ export async function sendClientMail(formData: FormData) {
     redirect("/admin/poczta?blad=pola");
   }
 
-  const sent = await deliverEmail({ to, subject, text: body });
+  const sent = await deliverEmail({ to, subject, text: body, audience: "customer" });
   if (sent.ok) {
     await recordSentMail({ to, subject, body, via: "serwer", inquiryId: inquiryId || undefined });
     revalidatePath("/admin");

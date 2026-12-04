@@ -1,9 +1,9 @@
 import "server-only";
 
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { readFile } from "fs/promises";
 import path from "path";
 
-import { isMediaUrl, readCloud, writeCloud } from "@/lib/cloud-state";
+import { isMediaUrl, mergeJson, readCloud } from "@/lib/cloud-state";
 import { realizations as seed, type Realization, type RealizationPhoto } from "@/lib/realizations";
 import { isServiceId } from "@/lib/services";
 
@@ -53,9 +53,21 @@ export async function readRealizations(): Promise<Realization[]> {
   }
 }
 
-export async function writeRealizations(items: Realization[]) {
-  const saved = await writeCloud("realizacje", items.slice(0, 40));
-  if (saved) return;
-  await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, `${JSON.stringify(items.slice(0, 40), null, 2)}\n`, "utf8");
+function listed(value: unknown): Realization[] {
+  if (!Array.isArray(value)) return [...seed];
+  return value.map(entry).filter((item): item is Realization => item !== null);
+}
+
+export async function changeRealizations(
+  mutate: (items: Realization[]) => Realization[],
+  done: (items: Realization[]) => boolean,
+) {
+  const saved = await mergeJson<unknown>({
+    name: "realizacje",
+    filePath,
+    fallback: [...seed],
+    mutate: (current) => mutate(listed(current)).slice(0, 40),
+    done: (current) => done(listed(current)),
+  });
+  if (!saved) throw new Error("dysk");
 }

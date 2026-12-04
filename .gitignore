@@ -7,6 +7,9 @@ build
 !.env.example
 data/poczta.json
 data/traffic.json
+data/sessions.json
+data/limits.json
+data/quotes/
 *.log
 *.tsbuildinfo
 next-env.d.ts

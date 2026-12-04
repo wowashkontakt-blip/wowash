@@ -19,9 +19,10 @@ export const site = {
   postalCode: "62-500",
   hours: "Pon.–sob. 7:00–20:00",
   area:
-    "Baza znajduje się w Koninie. Usługi świadczymy w obrębie 50 km oraz przy większych zleceniach na terenie całej Wielkopolski.",
-  mapsLink: "https://www.google.com/maps/search/?api=1&query=Konin",
-  mapsEmbed: "https://maps.google.com/maps?q=Konin&z=11&hl=pl&output=embed",
+    "Dojazd z Konina (62-500). Usługi świadczymy w obrębie 50 km oraz przy większych zleceniach na terenie całej Wielkopolski.",
+  mapsLink:
+    "https://www.google.com/maps/place/WoWash/@52.1926005,18.2822468,17z/data=!4m8!3m7!1s0xac2ae32e791b95b5:0xf902809eae27e428!8m2!3d52.1926005!4d18.2822468!9m1!1b1!16s%2Fg%2F11z5qrnh62",
+  mapsEmbed: "https://maps.google.com/maps?q=52.1926005,18.2822468&z=14&hl=pl&output=embed",
   towns: ["Konin", "Stare Miasto", "Żychlin", "Koło", "Turek", "Słupca"],
 } as const;
 

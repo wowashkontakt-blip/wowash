@@ -1,9 +1,12 @@
 import type { ServiceId } from "@/lib/services";
 
+export type MapRing = [number, number][];
+
 export type MapTown = {
   name: string;
   lat: number;
   lng: number;
+  rings?: MapRing[];
 };
 
 export type TextPair = {

@@ -1,8 +1,6 @@
-// Public Google Maps quotes for WoWash in Konin, copied 2026-11-21.
-// Agnieszka's listing ended with an ellipsis and had no expand control; the sentence itself is complete.
+import { site } from "@/lib/site";
 
-export const googleReviewsHref =
-  "https://www.google.com/maps/place/WoWash/@52.1926005,18.2822468,17z/data=!4m8!3m7!1s0xac2ae32e791b95b5:0xf902809eae27e428!8m2!3d52.1926005!4d18.2822468!9m1!1b1!16s%2Fg%2F11z5qrnh62";
+export const googleReviewsHref = site.mapsLink;
 
 export const reviewsSummary = {
   ratingValue: "5,0",
