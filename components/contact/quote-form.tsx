@@ -112,7 +112,7 @@ export function QuoteForm({
       role={state.ok ? "status" : "alert"}
       className={cn(
         "scroll-mt-28 rounded-2xl border p-4",
-        state.ok ? "border-[#2563EB] bg-[#f8fafc]" : "border-red-700 bg-white",
+        state.ok ? "border-[#15803d] bg-[#f0fdf4] text-[#166534]" : "border-red-700 bg-white",
       )}
     >
       <p className="font-semibold">{state.message}</p>

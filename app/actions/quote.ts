@@ -16,7 +16,7 @@ export type QuoteActionState = {
   mailto?: string;
 };
 
-const savedNote = "Dziękujemy. Potwierdzenie poszło na podany adres, a zapytanie jest w panelu.";
+const savedNote = "Zapytanie poszło. Potwierdzenie jest na Twoim e-mailu.";
 const ownerOnlyNote = "Zapytanie doszło do nas. Potwierdzenie na podany adres nie wyszło — odezwiemy się i tak.";
 const mailFailedNote = "Zapytanie zapisaliśmy, ale mail z serwera nie wyszedł.";
 const keptNote = "To zapytanie już mamy. Odezwiemy się na podany adres.";
@@ -126,7 +126,9 @@ export async function submitQuote(
     }),
   ]);
 
-  if (owner.ok && customer.ok) return { ok: true, message: `${savedNote}${photoNote}` };
+  if (owner.ok && customer.ok) {
+    return { ok: true, message: photos.attached && !photos.saved.length ? `${savedNote}${photoNote}` : savedNote };
+  }
   if (owner.ok) return { ok: true, message: `${ownerOnlyNote}${photoNote}` };
   return {
     ok: true,
