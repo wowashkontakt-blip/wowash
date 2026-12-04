@@ -50,7 +50,7 @@ export default async function MailPage({
         <p className="mt-2 max-w-2xl text-sm text-[#3d4f66]">
           {serverReady
             ? "Zapytania z formularza lądują tutaj. Odpowiedź wychodzi z serwera na adres klienta."
-            : "Zapytania i zdjęcia lądują tutaj. Mail do klienta wyjdzie z serwera, gdy w Resend będzie zweryfikowana domena i ustawisz MAIL_FROM. Do tego czasu treść otwiera się w poczcie WoWash."}
+            : "Zapytania i zdjęcia lądują tutaj. Serwer wyśle maila, gdy w Vercelu jest klucz Resend. Nadawcą jest kontakt@wowash.pl."}
         </p>
       </div>
 

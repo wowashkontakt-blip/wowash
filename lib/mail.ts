@@ -6,9 +6,11 @@ function resendKey() {
   return process.env.RESEND_API_KEY?.trim() ?? "";
 }
 
+const verifiedFrom = "WoWash <kontakt@wowash.pl>";
+
 function configuredFrom() {
   const from = process.env.MAIL_FROM?.trim() ?? "";
-  if (!from || from.includes("twoja-domena") || from.includes("resend.dev")) return "";
+  if (!from || from.includes("twoja-domena") || from.includes("resend.dev")) return verifiedFrom;
   return from;
 }
 
@@ -27,13 +29,11 @@ export function mailtoLink(to: string, subject: string, body: string) {
   return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-function sender(audience: "customer" | "owner") {
+function sender() {
   const key = resendKey();
-  if (!key) return null;
   const from = configuredFrom();
-  if (from) return { key, from };
-  if (audience === "customer") return null;
-  return { key, from: "WoWash <onboarding@resend.dev>" };
+  if (!key || !from) return null;
+  return { key, from };
 }
 
 export async function deliverEmail(input: {
@@ -43,7 +43,7 @@ export async function deliverEmail(input: {
   html?: string;
   audience?: "customer" | "owner";
 }) {
-  const config = sender(input.audience ?? "owner");
+  const config = sender();
   if (!config) return { ok: false as const, reason: "brak" as const };
 
   const response = await fetch("https://api.resend.com/emails", {
