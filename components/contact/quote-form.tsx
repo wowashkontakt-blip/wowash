@@ -63,11 +63,18 @@ export function QuoteForm({
   const [consentError, setConsentError] = useState<string | null>(null);
   const [fileNames, setFileNames] = useState<string[]>([]);
   const photosRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const photosHintId = useId();
 
   useEffect(() => {
     if (!state.message) return;
+    if (state.ok) {
+      formRef.current?.reset();
+      setFileNames([]);
+      setFileError(null);
+      setConsentError(null);
+    }
     feedbackRef.current?.focus();
   }, [state]);
 
@@ -135,6 +142,7 @@ export function QuoteForm({
 
   return (
     <form
+      ref={formRef}
       id="formularz"
       action={formAction}
       onSubmit={onSubmit}
