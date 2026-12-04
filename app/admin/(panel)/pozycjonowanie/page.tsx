@@ -25,7 +25,7 @@ export default async function SeoPage() {
         <h1 className="mt-2 text-3xl">Pozycjonowanie</h1>
         <p className="mt-2 max-w-2xl text-sm text-[#3d4f66]">
           Strona jest przygotowana pod lokalne wyszukiwanie. W Google Search Console dodaj właściwość
-          z prefiksem adresu, wklej mapę strony i poproś o zaindeksowanie strony głównej. Miejsce w
+          https://www.wowash.pl, wklej mapę strony i poproś o zaindeksowanie strony głównej. Miejsce w
           wynikach zależy też od wizytówki Google, opinii i linków.
         </p>
       </div>

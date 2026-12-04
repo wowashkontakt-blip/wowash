@@ -9,14 +9,13 @@ export const siteDescription =
 
 export const siteTitle = "WoWash — mycie ciśnieniowe kostki i elewacji, Konin i okolice";
 
+const publicSite = "https://www.wowash.pl";
+
 export function getSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
-  if (explicit && !explicit.includes("twoja-domena")) return explicit;
-  // VERCEL_URL is the deployment host and changes on every build. The project domain stays stable.
-  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL?.replace(/\/$/, "");
-  if (production) return `https://${production}`;
-  const vercel = process.env.VERCEL_URL?.replace(/\/$/, "");
-  if (vercel) return `https://${vercel}`;
+  const usable = explicit && !explicit.includes("twoja-domena") && !explicit.includes("vercel.app");
+  if (usable) return explicit;
+  if (process.env.VERCEL) return publicSite;
   return "http://localhost:3000";
 }
 

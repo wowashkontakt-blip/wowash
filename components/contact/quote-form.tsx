@@ -60,6 +60,7 @@ export function QuoteForm({
   const [preparing, setPreparing] = useState(false);
   const [, startTransition] = useTransition();
   const [fileError, setFileError] = useState<string | null>(null);
+  const [consentError, setConsentError] = useState<string | null>(null);
   const [fileNames, setFileNames] = useState<string[]>([]);
   const photosRef = useRef<HTMLInputElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -72,6 +73,12 @@ export function QuoteForm({
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const agreed = new FormData(event.currentTarget).get("consent") === "on";
+    if (!agreed) {
+      setConsentError("Zaznacz zgodę na przetwarzanie danych.");
+      return;
+    }
+    setConsentError(null);
     const files = Array.from(photosRef.current?.files ?? []);
     const error = quotePhotoError(files);
     setFileError(error);
@@ -258,10 +265,25 @@ export function QuoteForm({
 
       {feedback}
 
-      <p className="text-sm text-muted">
-        Imię, telefon, e-mail, miejscowość, opis i zdjęcia zapisujemy tylko po to, żeby przygotować wycenę i odezwać się
-        w sprawie zlecenia. Nie sprzedajemy tych danych. Zostają w poczcie WoWash, dopóki zapytanie jest potrzebne.
-      </p>
+      <div>
+        <label className="flex items-start gap-3 text-sm leading-6">
+          <input
+            name="consent"
+            type="checkbox"
+            value="on"
+            className="mt-1 h-5 w-5 shrink-0 accent-[#4C1D95]"
+            aria-invalid={Boolean(consentError || fieldError(state, "consent")) || undefined}
+            onChange={() => setConsentError(null)}
+          />
+          <span>
+            Zgadzam się na przetwarzanie imienia, telefonu, e-maila, miejscowości, opisu i zdjęć przez WoWash w celu
+            wyceny i kontaktu w sprawie zlecenia. Nie sprzedajemy tych danych.
+          </span>
+        </label>
+        {consentError || fieldError(state, "consent") ? (
+          <p className="mt-1 text-sm font-medium text-red-800">{consentError || fieldError(state, "consent")}</p>
+        ) : null}
+      </div>
 
       <button
         type="submit"

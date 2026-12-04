@@ -23,6 +23,7 @@ export const quoteSchema = z.object({
     .trim()
     .min(10, "Napisz krótko, co trzeba wycenić.")
     .max(2000, "Wiadomość jest zbyt długa."),
+  consent: z.literal("on", { message: "Zaznacz zgodę na przetwarzanie danych." }),
 });
 
 export type QuoteValues = z.infer<typeof quoteSchema>;

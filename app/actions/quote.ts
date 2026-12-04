@@ -52,6 +52,7 @@ export async function submitQuote(
     city: formData.get("city"),
     service: formData.get("service"),
     message: formData.get("message"),
+    consent: formData.get("consent"),
   });
 
   if (!parsed.success) {
