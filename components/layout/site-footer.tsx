@@ -8,6 +8,7 @@ const socials = [
   { href: site.facebookHref, label: "Facebook", icon: "facebook" as const },
 ];
 
+// Deploy check 2026-12-04. Remote: wowashkontakt-blip/wowash.
 export async function SiteFooter() {
   const content = await readContent();
   const links = navFromOrder(content.sectionOrder);
