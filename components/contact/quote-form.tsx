@@ -219,7 +219,6 @@ export function QuoteForm({
           Zdjęcia
           <span className="font-normal text-muted"> (opcjonalnie)</span>
         </label>
-        {/* No name attribute: the browser keeps the files and this preview does not upload them. */}
         <input
           ref={photosRef}
           id="photos"
@@ -229,11 +228,15 @@ export function QuoteForm({
           onChange={onPhotosChange}
           aria-invalid={fileError ? true : undefined}
           aria-describedby={fileError ? `${photosHintId} photos-error` : photosHintId}
-          className={cn(
-            "mt-1 block w-full max-w-full text-base file:mr-3 file:inline-flex file:min-h-11 file:items-center file:rounded-full file:border-0 file:bg-surface file:px-4 file:font-semibold",
-            fileError ? "text-red-800" : "text-foreground",
-          )}
+          className="sr-only"
         />
+        <button
+          type="button"
+          onClick={() => photosRef.current?.click()}
+          className="mt-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#c7d2fe] bg-white px-5 text-sm font-semibold text-[#1e3a8a]"
+        >
+          {fileNames.length > 0 ? "Zmień zdjęcia" : "Dodaj zdjęcia"}
+        </button>
         <p id={photosHintId} className="mt-1 text-sm text-muted">
           JPG, PNG lub WEBP, najwyżej 8 plików, do 8 MB każdy. Przed wysłaniem zmniejszamy je w przeglądarce.
         </p>
@@ -241,7 +244,7 @@ export function QuoteForm({
           <ul className="mt-2 space-y-1 text-sm text-muted">
             {fileNames.map((name, index) => (
               <li key={`${name}-${index}`} className="truncate">
-                Wybrane lokalnie: {name}
+                {name}
               </li>
             ))}
           </ul>
