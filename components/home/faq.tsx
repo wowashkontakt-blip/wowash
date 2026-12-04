@@ -1,8 +1,9 @@
 import { readContent } from "@/lib/site-content";
+import { servedPlaces } from "@/lib/site";
 
 export async function Faq() {
   const content = await readContent();
-  const places = content.towns.map((town) => town.name).join(", ");
+  const places = servedPlaces.join(", ");
   return (
     <section id="faq" className="bg-[#e8f1f8]">
       <div className="brand-line h-0.5" aria-hidden />

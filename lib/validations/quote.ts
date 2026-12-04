@@ -18,11 +18,7 @@ export const quoteSchema = z.object({
     .min(2, "Podaj miejscowość.")
     .max(80, "Nazwa miejscowości jest zbyt długa."),
   service: z.enum(serviceIds, { message: "Wybierz rodzaj usługi." }),
-  message: z
-    .string()
-    .trim()
-    .min(10, "Napisz krótko, co trzeba wycenić.")
-    .max(2000, "Wiadomość jest zbyt długa."),
+  message: z.string().trim().max(2000, "Wiadomość jest zbyt długa."),
   consent: z.literal("on", { message: "Zaznacz zgodę na przetwarzanie danych." }),
 });
 

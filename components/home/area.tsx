@@ -1,5 +1,6 @@
 import { AreaMap } from "@/components/home/area-map";
 import { readContent } from "@/lib/site-content";
+import { servedPlaces } from "@/lib/site";
 
 export async function Area() {
   const content = await readContent();
@@ -15,6 +16,16 @@ export async function Area() {
           </h2>
           <p className="mt-4 text-base leading-7 text-muted">{content.area}</p>
           <p className="mt-2 text-sm text-muted">Ulicy nie publikujemy. Dojazd ustalamy przy wycenie.</p>
+          <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-2 text-sm font-semibold text-[#071428]">
+            {servedPlaces.map((place) => (
+              <li key={place} className="flex min-h-8 items-start gap-2">
+                <span className="mt-0.5 text-[#2563eb]" aria-hidden>
+                  ✓
+                </span>
+                <span>{place}</span>
+              </li>
+            ))}
+          </ul>
         </div>
         <AreaMap towns={content.towns} />
       </div>

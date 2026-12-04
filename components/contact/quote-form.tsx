@@ -152,8 +152,7 @@ export function QuoteForm({
       <div>
         <h3 className="text-xl font-semibold">Dane do wyceny</h3>
         <p className="mt-2 text-sm text-muted">
-          Po wysłaniu zapisujemy zapytanie. Potwierdzenie na e-mail wychodzi, gdy poczta serwera je przyjmie. Zdjęcia
-          powierzchni możesz dodać tutaj — trafiają do wyceny, nie na publiczną stronę.
+          Po wysłaniu dostaniesz potwierdzenie na e-mail. Odpowiemy w czasie 24 h.
         </p>
       </div>
       <input
@@ -216,7 +215,7 @@ export function QuoteForm({
         )}
       </Field>
 
-      <Field id="message" label="Wiadomość" required error={fieldError(state, "message")}>
+      <Field id="message" label="Wiadomość" error={fieldError(state, "message")}>
         {(props) => (
           <textarea
             {...props}
@@ -224,7 +223,7 @@ export function QuoteForm({
             rows={5}
             maxLength={2000}
             className={cn(props.className, "min-h-32 py-2")}
-            placeholder="Napisz, co trzeba wycenić — na przykład elewację domu."
+            placeholder="Podaj orientacyjny metraż i opisz zabrudzenia (opcjonalnie)"
           />
         )}
       </Field>

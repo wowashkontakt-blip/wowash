@@ -26,6 +26,30 @@ export const site = {
   towns: ["Konin", "Stare Miasto", "Żychlin", "Koło", "Turek", "Słupca"],
 } as const;
 
+/** Places from the client's service-area list. Shown as the checklist, not all as map borders. */
+export const servedPlaces = [
+  "Grojec",
+  "Brzeźno k. Konina",
+  "Ślesin k. Konina",
+  "Turek",
+  "Słupca",
+  "Koło",
+  "Konin",
+  "Sompolno",
+  "Golina",
+  "Zagórów",
+  "Rychwał",
+  "Tuliszków",
+  "Stare Miasto",
+  "Kazimierz Biskupi",
+  "Żychlin",
+  "Kramsk",
+  "Krzymów",
+  "Wyszyna",
+  "Licheń Stary",
+  "Kleczew",
+] as const;
+
 export const nav = [
   { href: "#dlaczego", label: "Dlaczego WoWash?" },
   { href: "#oferta", label: "Oferta" },

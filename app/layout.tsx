@@ -3,7 +3,7 @@ import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 
 import { faqJsonLd, jsonLd, localBusinessJsonLd, getSiteUrl } from "@/lib/seo";
 import { readContent } from "@/lib/site-content";
-import { site } from "@/lib/site";
+import { servedPlaces, site } from "@/lib/site";
 
 import "./globals.css";
 
@@ -76,7 +76,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const business = localBusinessJsonLd({
     about: content.about,
     area: content.area,
-    towns: content.towns,
+    towns: servedPlaces.map((name) => ({ name })),
     services: content.services,
   });
   return (

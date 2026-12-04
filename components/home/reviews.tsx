@@ -8,13 +8,13 @@ export function Reviews() {
       <div className="mx-auto w-full max-w-6xl px-4 py-10 lg:px-6 lg:py-14">
         <p className="eyebrow">Opinie</p>
         <h2 className="mt-2 max-w-3xl text-[1.7rem] leading-tight lg:text-[2rem]">
-          Klienci po myciu i malowaniu
+          Co mówią nasi klienci z Konina i okolic?
         </h2>
         <p className="mt-3 text-sm text-muted lg:text-base">
           <span className="font-semibold text-[#071428]">
             {reviewsSummary.ratingValue} na 5
           </span>{" "}
-          · {reviewsSummary.count} opinii w {reviewsSummary.source}. Każda zostaje chwilę, potem wchodzi kolejna.
+          · {reviewsSummary.count} opinii w {reviewsSummary.source}.
         </p>
         <ReviewReel />
         <a
