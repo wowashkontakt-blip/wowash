@@ -29,6 +29,7 @@ export function WorkGallery({ photos }: { photos: readonly WorkPhoto[] }) {
             <button
               type="button"
               onClick={() => setOpen(index)}
+              aria-label="Powiększ zdjęcie realizacji"
               className="block w-full overflow-hidden rounded-2xl bg-[#e7eef6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb]"
             >
               <img
