@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import type { Compare, WorkJob, WorkPhoto } from "@/lib/work-photos";
+import { framesOf, type Compare, type Mark, type WorkJob, type WorkPhoto } from "@/lib/work-photos";
 
 const previewCount = 4;
 
@@ -15,7 +15,14 @@ function photoLabel(count: number) {
   return `${count} zdjęć`;
 }
 
-function Marks({ kind }: { kind?: Compare }) {
+const markText: Record<Mark, string> = {
+  przed: "Przed",
+  po: "Po",
+  trwa: "W trakcie",
+};
+
+function Marks({ kind, mark }: { kind?: Compare; mark?: Mark }) {
+  if (mark) return <span className="compare-label top-3 left-3">{markText[mark]}</span>;
   if (!kind) return null;
   if (kind === "stack") {
     return (
@@ -55,7 +62,8 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
   const [mounted, setMounted] = useState(false);
   const visible = expanded ? jobs : jobs.slice(0, previewCount);
   const currentJob = open === null ? null : jobs[open.job];
-  const current = currentJob?.photos[open?.photo ?? 0] ?? null;
+  const currentFrames = currentJob ? framesOf(currentJob) : [];
+  const current = open === null ? null : currentFrames[open.photo] ?? null;
 
   useEffect(() => {
     setMounted(true);
@@ -73,7 +81,7 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
     function move(delta: number) {
       setOpen((value) => {
         if (value === null) return value;
-        const count = jobs[value.job]?.photos.length ?? 0;
+        const count = jobs[value.job] ? framesOf(jobs[value.job]).length : 0;
         if (count < 2) return value;
         return { job: value.job, photo: (value.photo + delta + count) % count };
       });
@@ -88,7 +96,7 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
   function step(delta: number) {
     setOpen((value) => {
       if (value === null) return value;
-      const count = jobs[value.job]?.photos.length ?? 0;
+      const count = jobs[value.job] ? framesOf(jobs[value.job]).length : 0;
       if (count < 2) return value;
       return { job: value.job, photo: (value.photo + delta + count) % count };
     });
@@ -109,7 +117,7 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
           <div>
             <p className="text-sm font-semibold">{currentJob.title}</p>
             <p className="text-xs tabular-nums text-white/80">
-              {open.photo + 1} / {currentJob.photos.length}
+              {open.photo + 1} / {currentFrames.length}
             </p>
           </div>
           <button
@@ -126,7 +134,7 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
             if (event.target === event.currentTarget) setOpen(null);
           }}
         >
-          {currentJob.photos.length > 1 ? (
+          {currentFrames.length > 1 ? (
             <button
               type="button"
               onClick={() => step(-1)}
@@ -142,9 +150,9 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
               alt={current.alt}
               className="max-h-[calc(100svh-8.5rem)] w-auto max-w-full rounded-2xl object-contain shadow-[0_28px_80px_-28px_rgba(0,0,0,0.75)]"
             />
-            <Marks kind={current.compare} />
+            <Marks kind={current.compare} mark={current.mark} />
           </div>
-          {currentJob.photos.length > 1 ? (
+          {currentFrames.length > 1 ? (
             <button
               type="button"
               onClick={() => step(1)}
@@ -155,7 +163,7 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
             </button>
           ) : null}
         </div>
-        {currentJob.photos.length > 1 ? (
+        {currentFrames.length > 1 ? (
           <div className="flex items-center justify-center gap-3 px-4 pt-2 pb-[max(0.85rem,env(safe-area-inset-bottom))] sm:hidden">
             <button
               type="button"
@@ -182,47 +190,30 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
     <>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:mt-8">
         {visible.map((job, jobIndex) => {
-          const cover = job.photos[0];
-          const rest = job.photos.slice(1);
-          if (!cover) return null;
+          const order = framesOf(job);
+          const compared = order.filter((item) => item.compare);
+          const przed = order.filter((item) => item.mark === "przed");
+          const po = order.filter((item) => item.mark === "po");
+          const trwa = order.filter((item) => item.mark === "trwa");
+          const openAt = (photo: WorkPhoto) => setOpen({ job: jobIndex, photo: order.indexOf(photo) });
           return (
             <li
               key={job.id}
               className="overflow-hidden rounded-[1.35rem] bg-white shadow-[0_18px_40px_-28px_rgba(7,20,40,0.45)] ring-1 ring-black/5"
             >
-              <button
-                type="button"
-                onClick={() => setOpen({ job: jobIndex, photo: 0 })}
-                aria-label={`Powiększ: ${job.title}`}
-                className="group relative block w-full cursor-zoom-in text-left"
-              >
-                <Frame photo={cover} eager={jobIndex < 2} />
-                <span className="pointer-events-none absolute top-3 right-3 rounded-full bg-white/94 px-3 py-1 text-xs font-semibold text-[#071428] opacity-0 shadow-sm ring-1 ring-black/5 transition group-hover:opacity-100 group-focus-visible:opacity-100">
-                  Powiększ
-                </span>
-              </button>
-              {rest.length > 0 ? (
-                <ul className="grid grid-cols-3 gap-1 p-1">
-                  {rest.map((photo, index) => (
-                    <li key={photo.src}>
-                      <button
-                        type="button"
-                        onClick={() => setOpen({ job: jobIndex, photo: index + 1 })}
-                        aria-label={`${job.title}, zdjęcie ${index + 2}`}
-                        className="block w-full cursor-zoom-in overflow-hidden rounded-xl"
-                      >
-                        <img src={photo.src} alt={photo.alt} className="aspect-[4/3] w-full object-cover" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <p className="px-4 py-3 text-sm font-semibold text-[#071428]">
+              <p className="px-4 pt-3 text-sm font-semibold text-[#071428]">
                 {job.title}
-                {job.photos.length > 1 ? (
-                  <span className="font-medium text-[#3d4f66]"> · {photoLabel(job.photos.length)}</span>
-                ) : null}
+                {order.length > 1 ? <span className="font-medium text-[#3d4f66]"> · {photoLabel(order.length)}</span> : null}
               </p>
+              <div className="space-y-1 p-1">
+                {compared.map((item) => (
+                  <Shot key={item.src} photo={item} eager={jobIndex < 2} onClick={() => openAt(item)} />
+                ))}
+                {przed.length > 0 || po.length > 0 ? <Pairs przed={przed} po={po} onOpen={openAt} /> : null}
+                {trwa.map((item) => (
+                  <Shot key={item.src} photo={item} onClick={() => openAt(item)} />
+                ))}
+              </div>
             </li>
           );
         })}
@@ -241,18 +232,34 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
   );
 }
 
-function Frame({ photo, eager }: { photo: WorkPhoto; eager: boolean }) {
+function Shot({ photo, eager, fitted, onClick }: { photo: WorkPhoto; eager?: boolean; fitted?: boolean; onClick: () => void }) {
   return (
-    <span className="relative block">
+    <button type="button" onClick={onClick} aria-label={photo.alt} className="relative block w-full cursor-zoom-in overflow-hidden rounded-xl text-left">
       <img
         src={photo.src}
         alt={photo.alt}
         width={1200}
         height={1600}
         loading={eager ? "eager" : "lazy"}
-        className="block h-auto w-full"
+        className={fitted ? "aspect-[3/4] w-full object-cover" : "block h-auto w-full"}
       />
-      <Marks kind={photo.compare} />
-    </span>
+      <Marks kind={photo.compare} mark={photo.mark} />
+    </button>
+  );
+}
+
+function Pairs({ przed, po, onOpen }: { przed: WorkPhoto[]; po: WorkPhoto[]; onOpen: (photo: WorkPhoto) => void }) {
+  const rows = Math.max(przed.length, po.length);
+  return (
+    <div className="grid grid-cols-2 gap-1">
+      <p className="px-2 pt-1 text-xs font-bold tracking-wide text-[#3d4f66] uppercase">Przed</p>
+      <p className="px-2 pt-1 text-xs font-bold tracking-wide text-[#3d4f66] uppercase">Po</p>
+      {Array.from({ length: rows }, (_, index) => (
+        <span key={przed[index]?.src ?? po[index]?.src ?? index} className="contents">
+          {przed[index] ? <Shot photo={przed[index]} fitted onClick={() => onOpen(przed[index])} /> : <span />}
+          {po[index] ? <Shot photo={po[index]} fitted onClick={() => onOpen(po[index])} /> : <span />}
+        </span>
+      ))}
+    </div>
   );
 }
