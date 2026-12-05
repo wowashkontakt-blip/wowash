@@ -1,13 +1,9 @@
 import { WorkGallery } from "@/components/home/work-gallery";
 import type { Realization } from "@/lib/realizations";
-import { clientWorks, type WorkPhoto } from "@/lib/work-photos";
+import { clientWorks } from "@/lib/work-photos";
 
-export function Realizations({ items }: { items: readonly Realization[] }) {
-  const fromJobs: WorkPhoto[] = items.flatMap((item) => {
-    const frames = item.image ? [{ src: item.image, alt: item.imageAlt }, ...item.gallery] : [...item.gallery];
-    return frames.filter((frame) => frame.src);
-  });
-  const photos = [...clientWorks, ...fromJobs];
+export function Realizations({ items: _items }: { items: readonly Realization[] }) {
+  const photos = clientWorks;
 
   return (
     <section id="realizacje" className="section-mist">
