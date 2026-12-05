@@ -6,24 +6,91 @@ export type WorkPhoto = {
   compare?: Compare;
 };
 
-const compareByFile: Record<string, Compare> = {
-  "01": "side",
-  "02": "side",
-  "03": "stack",
-  "04": "stack",
-  "06": "stack",
-  "07": "stack",
-  "08": "side",
-  "09": "side",
-  "12": "quad",
-  "16": "flip",
+export type WorkJob = {
+  id: string;
+  title: string;
+  photos: readonly WorkPhoto[];
 };
 
-export const clientWorks: readonly WorkPhoto[] = Array.from({ length: 23 }, (_, index) => {
-  const file = String(index + 1).padStart(2, "0");
-  return {
-    src: `/realizacje/galeria/${file}.jpg`,
-    alt: "Zdjęcie realizacji WoWash",
-    compare: compareByFile[file],
-  };
-});
+function photo(file: string, alt: string, compare?: Compare): WorkPhoto {
+  return { src: `/realizacje/galeria/${file}.jpg`, alt, compare };
+}
+
+/** One job can hold a before/after frame and extra shots of the same work. */
+export const clientJobs: readonly WorkJob[] = [
+  {
+    id: "chodnik-cegla",
+    title: "Mycie chodnika przy ścianie",
+    photos: [
+      photo("18", "Chodnik z kostki wzdłuż ściany z cegły."),
+      photo("17", "Zbliżenie tej samej kostki."),
+      photo("19", "Ten sam chodnik w trakcie mycia."),
+      photo("20", "Ten sam chodnik po myciu."),
+      photo("16", "Sąsiedni pas kostki przy tej ścianie, w trakcie mycia."),
+      photo("21", "Plac z tej samej kostki po myciu."),
+    ],
+  },
+  {
+    id: "chodnik-luk",
+    title: "Mycie chodnika z kostki",
+    photos: [
+      photo("13", "Łukowaty chodnik z kostki."),
+      photo("14", "Zbliżenie tej kostki przed myciem, z mchem w fugach."),
+      photo("15", "Zbliżenie tej samej kostki po myciu."),
+    ],
+  },
+  {
+    id: "elewacja-krem",
+    title: "Mycie i malowanie elewacji",
+    photos: [
+      photo("22", "Elewacja po myciu i malowaniu."),
+      photo("10", "Ta sama ściana szczytowa przed pracą, z zaciekami."),
+      photo("11", "Zbliżenie zacieków na tej elewacji."),
+      photo("12", "Zestawienie tej elewacji: przed, w trakcie i po.", "quad"),
+      photo("23", "Elewacja po malowaniu, widok od podjazdu."),
+    ],
+  },
+  {
+    id: "szczyt",
+    title: "Mycie ściany szczytowej",
+    photos: [
+      photo("09", "Ściana szczytowa: po lewej przed myciem, po prawej po.", "side"),
+      photo("08", "Drugi kadr tej ściany szczytowej, przed i po.", "side"),
+    ],
+  },
+  {
+    id: "plac",
+    title: "Mycie okrągłego placu",
+    photos: [photo("03", "Okrągły plac z kostki: u góry przed myciem, u dołu po.", "stack")],
+  },
+  {
+    id: "podjazd",
+    title: "Mycie podjazdu",
+    photos: [photo("02", "Podjazd z kostki: po lewej przed myciem, po prawej po.", "side")],
+  },
+  {
+    id: "plyty",
+    title: "Mycie płyt kostki",
+    photos: [photo("01", "Mycie płyt kostki podczas pracy.")],
+  },
+  {
+    id: "naroznik",
+    title: "Mycie narożnika elewacji",
+    photos: [photo("04", "Narożnik elewacji: u góry przed myciem, u dołu po.", "stack")],
+  },
+  {
+    id: "zadaszenie",
+    title: "Mycie ściany pod zadaszeniem",
+    photos: [photo("05", "Ściana pod zadaszeniem: u góry przed myciem, u dołu po.", "stack")],
+  },
+  {
+    id: "dom-zielony",
+    title: "Malowanie elewacji",
+    photos: [photo("06", "Dom: u góry przed malowaniem, u dołu po.", "stack")],
+  },
+  {
+    id: "balkon",
+    title: "Mycie elewacji z balkonem",
+    photos: [photo("07", "Elewacja z balkonem: u góry przed myciem, u dołu po.", "stack")],
+  },
+];

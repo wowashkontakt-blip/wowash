@@ -154,15 +154,16 @@ h3 {
 
 .compare-label {
   position: absolute;
-  bottom: 0.85rem;
   z-index: 1;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  padding: 0.3rem 0.7rem;
+  background: rgba(255, 255, 255, 0.94);
+  padding: 0.28rem 0.65rem;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #0f172a;
+  pointer-events: none;
+  box-shadow: 0 8px 18px -12px rgba(7, 20, 40, 0.65);
 }
 
 @keyframes rise {
@@ -550,10 +551,15 @@ h3 {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .area-name {
     font-size: 12px;
     padding: 4px 8px;
+  }
+
+  .area-name.is-active {
+    visibility: visible;
+    animation: none;
   }
 }
 

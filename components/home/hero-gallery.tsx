@@ -118,8 +118,8 @@ export function HeroGallery() {
           })}
           {slide.compare ? (
             <>
-              <span className="compare-label left-3">Przed</span>
-              <span className="compare-label right-3">Po</span>
+              <span className="compare-label bottom-3 left-3">Przed</span>
+              <span className="compare-label right-3 bottom-3">Po</span>
             </>
           ) : null}
           <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">

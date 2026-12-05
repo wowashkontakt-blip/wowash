@@ -3,6 +3,14 @@ import Link from "next/link";
 import { readRealizations } from "@/lib/realizations-store";
 import { serviceTitle, isServiceId } from "@/lib/services";
 
+function photoLabel(count: number) {
+  if (count === 1) return "1 zdjęcie";
+  const last = count % 10;
+  const hundred = count % 100;
+  if (last >= 2 && last <= 4 && (hundred < 12 || hundred > 14)) return `${count} zdjęcia`;
+  return `${count} zdjęć`;
+}
+
 const notes: Record<string, string> = {
   zapis: "Zapisane. Karta jest na stronie głównej.",
   dysk: "Nie udało się zapisać pliku na dysku.",
@@ -24,7 +32,7 @@ export default async function RealizationsPage({
           <p className="text-xs font-bold tracking-[0.16em] text-[#2563eb] uppercase">Strona</p>
           <h1 className="mt-2 text-3xl">Realizacje</h1>
           <p className="mt-2 max-w-xl text-sm text-[#3d4f66]">
-            Każda karta to osobna realizacja. Zdjęcia, opis i miejscowość bez ulicy.
+            Jedna karta to jedno zlecenie. Przed, po i dodatkowe zdjęcia tej samej pracy dodajesz razem.
           </p>
         </div>
         <Link
@@ -56,6 +64,7 @@ export default async function RealizationsPage({
               <p className="text-sm text-[#3d4f66]">
                 {item.place || "Bez miejscowości"}
                 {isServiceId(item.serviceId) ? ` · ${serviceTitle(item.serviceId)}` : ""}
+                {` · ${photoLabel((item.image ? 1 : 0) + item.gallery.length)}`}
               </p>
               <p className="line-clamp-3 text-sm text-[#3d4f66]">{item.description}</p>
               <Link href={`/admin/realizacje/${item.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a]">

@@ -130,10 +130,10 @@ export function AreaMap({ towns }: { towns: readonly MapTown[] }) {
         }).addTo(map);
         const shape = L.polygon(rings, {
           color,
-          weight: 2.4,
+          weight: 2.6,
           opacity: 1,
           fillColor: color,
-          fillOpacity: 0.28,
+          fillOpacity: 0.22,
         }).addTo(map);
         const safeName = item.town.name.replace(/[&<>"']/g, (char) =>
           ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
@@ -170,11 +170,13 @@ export function AreaMap({ towns }: { towns: readonly MapTown[] }) {
         if (cancelled) return;
         map.invalidateSize();
         if (bounds.length > 1) {
-          const side = Math.min(84, Math.round(map.getSize().x * 0.18));
+          const narrow = map.getSize().x < 640;
+          const side = narrow ? 18 : Math.min(128, Math.round(map.getSize().x * 0.1));
+          const vertical = narrow ? 18 : 40;
           map.fitBounds(bounds, {
-            paddingTopLeft: [side, 28],
-            paddingBottomRight: [side, 32],
-            maxZoom: 11,
+            paddingTopLeft: [side, vertical],
+            paddingBottomRight: [side, vertical],
+            maxZoom: narrow ? 10 : 11,
             animate: false,
           });
         }
@@ -200,7 +202,7 @@ export function AreaMap({ towns }: { towns: readonly MapTown[] }) {
     shapes.current.forEach((item, itemIndex) => {
       if (!item) return;
       const on = itemIndex === index;
-      item.color.setStyle({ weight: on ? 3.6 : 2.2, fillOpacity: on ? 0.42 : 0.12 });
+      item.color.setStyle({ weight: on ? 3.6 : 2.4, fillOpacity: on ? 0.4 : 0.16 });
       item.halo.setStyle({ weight: on ? 7 : 5 });
       item.label.getElement()?.querySelector(".area-name")?.classList.toggle("is-active", on);
       item.leader.setStyle({ weight: on ? 2.5 : 1.5, opacity: on ? 1 : 0.55 });
@@ -220,8 +222,11 @@ export function AreaMap({ towns }: { towns: readonly MapTown[] }) {
   }
 
   return (
-    <>
-      <ul className="flex flex-wrap content-start gap-2 lg:col-start-1 lg:row-start-2">
+    <div className="mt-8 min-w-0">
+      <div className="rounded-[1.5rem] border border-line bg-white p-2 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.35)] sm:p-3">
+        <div ref={node} className="area-map h-[26rem] w-full bg-[#e7eef6] sm:h-[32rem] lg:h-[38rem]" role="img" aria-label="Mapa granic miejscowości" />
+      </div>
+      <ul className="mt-4 flex flex-wrap gap-2">
         {towns.map((town, index) => (
           <li key={`${town.name}-${index}`}>
             <button
@@ -240,10 +245,7 @@ export function AreaMap({ towns }: { towns: readonly MapTown[] }) {
           </li>
         ))}
       </ul>
-      <div className="min-w-0 rounded-[1.5rem] border border-line bg-white p-3 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.35)] lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <div ref={node} className="area-map h-[22rem] w-full bg-[#e7eef6] sm:h-96 lg:h-[30rem]" role="img" aria-label="Mapa granic miejscowości" />
-      </div>
-    </>
+    </div>
   );
 }
 
@@ -251,27 +253,32 @@ function overlaps(left: Box, right: Box) {
   return left.left < right.right && left.right > right.left && left.top < right.bottom && left.bottom > right.top;
 }
 
-function pointInRings(map: import("leaflet").Map, x: number, y: number, rings: MapRing[]) {
-  const point = map.containerPointToLatLng([x, y]);
-  return rings.some((ring) => inside(point.lat, point.lng, ring));
+function indexRings(shapes: (Shape | null)[]) {
+  return shapes.flatMap((shape) => {
+    if (!shape) return [];
+    return shape.rings.map((ring) => ({ ring, ...ringArea(ring) }));
+  });
 }
 
-function boxHitsShapes(map: import("leaflet").Map, box: Box, rings: MapRing[]) {
-  const pad = 6;
-  const left = box.left - pad;
-  const top = box.top - pad;
-  const right = box.right + pad;
-  const bottom = box.bottom + pad;
-  const columns = Math.max(2, Math.ceil((right - left) / 10));
-  const rows = Math.max(2, Math.ceil((bottom - top) / 8));
-  for (let row = 0; row <= rows; row += 1) {
-    for (let column = 0; column <= columns; column += 1) {
-      const x = left + ((right - left) * column) / columns;
-      const y = top + ((bottom - top) * row) / rows;
-      if (pointInRings(map, x, y, rings)) return true;
-    }
-  }
-  return false;
+function boxHitsIndexed(
+  map: import("leaflet").Map,
+  box: Box,
+  indexed: Array<{ ring: MapRing; minLat: number; maxLat: number; minLng: number; maxLng: number }>,
+) {
+  const samples: Array<[number, number]> = [
+    [(box.left + box.right) / 2, (box.top + box.bottom) / 2],
+    [box.left + 6, box.top + 6],
+    [box.right - 6, box.top + 6],
+    [box.left + 6, box.bottom - 6],
+    [box.right - 6, box.bottom - 6],
+  ];
+  return samples.some(([x, y]) => {
+    const point = map.containerPointToLatLng([x, y]);
+    return indexed.some((item) => {
+      if (point.lat < item.minLat || point.lat > item.maxLat || point.lng < item.minLng || point.lng > item.maxLng) return false;
+      return inside(point.lat, point.lng, item.ring);
+    });
+  });
 }
 
 function outsideDistance(
@@ -280,8 +287,9 @@ function outsideDistance(
   direction: { x: number; y: number },
   rings: MapRing[],
 ) {
-  for (let distance = 0; distance <= 280; distance += 4) {
-    if (!pointInRings(map, origin.x + direction.x * distance, origin.y + direction.y * distance, rings)) return distance;
+  for (let distance = 0; distance <= 160; distance += 8) {
+    const point = map.containerPointToLatLng([origin.x + direction.x * distance, origin.y + direction.y * distance]);
+    if (!rings.some((ring) => inside(point.lat, point.lng, ring))) return distance;
   }
   return null;
 }
@@ -305,7 +313,7 @@ function boxAt(
 
 function layoutLabels(map: import("leaflet").Map, shapes: (Shape | null)[]) {
   const size = map.getSize();
-  const rings = shapes.flatMap((shape) => shape?.rings ?? []);
+  const indexed = indexRings(shapes);
   const reserved: Box[] = [
     { left: 0, top: 0, right: 46, bottom: 78 },
     { left: size.x - 210, top: size.y - 28, right: size.x, bottom: size.y },
@@ -334,34 +342,68 @@ function layoutLabels(map: import("leaflet").Map, shapes: (Shape | null)[]) {
     ];
   });
 
-  const angles = Array.from({ length: 24 }, (_, index) => (Math.PI * 2 * index) / 24);
+  if (size.x < 640) {
+    for (const entry of entries) {
+      entry.shape.label.setLatLng(entry.shape.color.getBounds().getCenter());
+      entry.element.classList.remove("is-placed");
+      entry.shape.leader.setLatLngs([]);
+    }
+    return;
+  }
+
+  const angles = Array.from({ length: 16 }, (_, index) => (Math.PI * 2 * index) / 16);
 
   for (const entry of entries.sort((left, right) => left.area - right.area)) {
     let chosen: Box | null = null;
     let chosenDistance = Number.POSITIVE_INFINITY;
+    let beside: Box | null = null;
+    let besideDistance = Number.POSITIVE_INFINITY;
 
     for (const angle of angles) {
       const direction = { x: Math.cos(angle), y: Math.sin(angle) };
       const exit = outsideDistance(map, entry.origin, direction, entry.shape.rings);
       if (exit === null) continue;
       const reach = (entry.width / 2) * Math.abs(direction.x) + (entry.height / 2) * Math.abs(direction.y);
-      for (const gap of [14, 26, 42, 62]) {
-        const distance = exit + gap + reach;
-        const box = boxAt(entry.origin, direction, distance, entry.width, entry.height);
-        const onMap = box.left >= 4 && box.right <= size.x - 4 && box.top >= 4 && box.bottom <= size.y - 4;
-        if (!onMap) continue;
-        if (placed.some((other) => overlaps(box, other)) || reserved.some((other) => overlaps(box, other))) continue;
-        if (boxHitsShapes(map, box, rings)) continue;
-        if (distance < chosenDistance) {
-          chosen = box;
-          chosenDistance = distance;
-        }
-        break;
+      let distance = exit + 12 + reach;
+      const limit = distance + 140;
+      let box = boxAt(entry.origin, direction, distance, entry.width, entry.height);
+      const fits = (candidate: Box) =>
+        candidate.left >= 6 &&
+        candidate.right <= size.x - 6 &&
+        candidate.top >= 6 &&
+        candidate.bottom <= size.y - 6 &&
+        !placed.some((other) => overlaps(candidate, other)) &&
+        !reserved.some((other) => overlaps(candidate, other));
+
+      if (fits(box) && distance < besideDistance) {
+        beside = box;
+        besideDistance = distance;
+      }
+
+      let steps = 0;
+      while (steps < 8 && distance <= limit && (!fits(box) || boxHitsIndexed(map, box, indexed))) {
+        distance += 18;
+        box = boxAt(entry.origin, direction, distance, entry.width, entry.height);
+        steps += 1;
+      }
+      if (distance > limit || !fits(box) || boxHitsIndexed(map, box, indexed)) continue;
+      if (distance < chosenDistance) {
+        chosen = box;
+        chosenDistance = distance;
       }
     }
 
-    const box = chosen ?? clearFallback(map, entry, size, placed, reserved, rings);
-    placed.push(box);
+    const box = chosen ?? beside ?? {
+      left: Math.max(6, Math.min(size.x - entry.width - 6, entry.origin.x + 16)),
+      top: Math.max(6, Math.min(size.y - entry.height - 6, entry.origin.y - entry.height / 2)),
+      right: 0,
+      bottom: 0,
+    };
+    if (!chosen && !beside) {
+      box.right = box.left + entry.width;
+      box.bottom = box.top + entry.height;
+    }
+    placed.push({ left: box.left - 4, top: box.top - 4, right: box.right + 4, bottom: box.bottom + 4 });
     const center = map.containerPointToLatLng([(box.left + box.right) / 2, (box.top + box.bottom) / 2]);
     entry.shape.label.setLatLng(center);
     entry.element.style.transform = "translate(-50%, -50%)";
@@ -376,7 +418,7 @@ function layoutLabels(map: import("leaflet").Map, shapes: (Shape | null)[]) {
     const anchor = map.containerPointToLatLng([anchorPoint.x, anchorPoint.y]);
     const tip = nearestPoint(ring, anchor.lat, anchor.lng);
     const tipPoint = map.latLngToContainerPoint(tip);
-    if (Math.hypot(tipPoint.x - anchorPoint.x, tipPoint.y - anchorPoint.y) > 52) {
+    if (Math.hypot(tipPoint.x - anchorPoint.x, tipPoint.y - anchorPoint.y) > 78) {
       entry.shape.leader.setLatLngs([]);
       continue;
     }
@@ -387,33 +429,3 @@ function layoutLabels(map: import("leaflet").Map, shapes: (Shape | null)[]) {
   }
 }
 
-function clearFallback(
-  map: import("leaflet").Map,
-  entry: { origin: import("leaflet").Point; width: number; height: number },
-  size: import("leaflet").Point,
-  placed: Box[],
-  reserved: Box[],
-  rings: MapRing[],
-) {
-  let best: Box | null = null;
-  let bestHits = Number.POSITIVE_INFINITY;
-  const step = 16;
-  for (let top = 4; top <= size.y - entry.height - 4; top += step) {
-    for (let left = 4; left <= size.x - entry.width - 4; left += step) {
-      const box: Box = { left, top, right: left + entry.width, bottom: top + entry.height };
-      if (placed.some((other) => overlaps(box, other)) || reserved.some((other) => overlaps(box, other))) continue;
-      if (boxHitsShapes(map, box, rings)) continue;
-      const dx = (box.left + box.right) / 2 - entry.origin.x;
-      const dy = (box.top + box.bottom) / 2 - entry.origin.y;
-      const score = dx * dx + dy * dy;
-      if (score < bestHits) {
-        best = box;
-        bestHits = score;
-      }
-    }
-  }
-  if (best) return best;
-  const left = Math.max(4, Math.min(size.x - entry.width - 4, entry.origin.x + 16));
-  const top = Math.max(4, Math.min(size.y - entry.height - 4, entry.origin.y - entry.height / 2));
-  return { left, top, right: left + entry.width, bottom: top + entry.height };
-}

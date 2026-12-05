@@ -1,9 +1,9 @@
 import { WorkGallery } from "@/components/home/work-gallery";
 import type { Realization } from "@/lib/realizations";
-import { clientWorks } from "@/lib/work-photos";
+import { clientJobs } from "@/lib/work-photos";
 
 export function Realizations({ items: _items }: { items: readonly Realization[] }) {
-  const photos = clientWorks;
+  const jobs = clientJobs;
 
   return (
     <section id="realizacje" className="section-mist">
@@ -13,10 +13,10 @@ export function Realizations({ items: _items }: { items: readonly Realization[] 
         <h2 className="mt-2 max-w-3xl text-[1.7rem] leading-tight lg:text-[2rem]">
           Zobacz efekty naszych prac – przed i po
         </h2>
-        {photos.length === 0 ? (
+        {jobs.length === 0 ? (
           <p className="mt-6 text-muted">Realizacje pojawią się tutaj, gdy dodasz je w panelu.</p>
         ) : (
-          <WorkGallery photos={photos} />
+          <WorkGallery jobs={jobs} />
         )}
       </div>
     </section>

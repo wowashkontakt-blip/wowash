@@ -14,7 +14,9 @@ export function RealizationForm({ item }: { item?: Realization }) {
       <div>
         <h2 className="text-2xl">{item ? "Edycja" : "Nowa realizacja"}</h2>
         <p className="mt-1 text-sm text-[#3d4f66]">
-          Tytuł, miejscowość bez ulicy, opis i zdjęcia. Pierwsze zdjęcie jest okładką na stronie.
+          Jedna karta to jedno zlecenie. Wgraj tu porównanie przed i po oraz dodatkowe ujęcia tej samej pracy, na
+          przykład zbliżenie chodnika i szersze zdjęcie obok. Nie zakładaj nowej realizacji dla każdego kolejnego
+          zdjęcia. Pierwsze zdjęcie jest okładką.
         </p>
       </div>
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
@@ -56,7 +58,7 @@ export function RealizationForm({ item }: { item?: Realization }) {
       </label>
       {frames.length > 0 ? (
         <fieldset>
-          <legend className="text-sm font-semibold">Zdjęcia na stronie</legend>
+          <legend className="text-sm font-semibold">Zdjęcia tej realizacji</legend>
           <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {frames.map((frame, index) => (
               <li key={frame.src} className="overflow-hidden rounded-2xl border border-[#d7e2ee]">
@@ -81,7 +83,10 @@ export function RealizationForm({ item }: { item?: Realization }) {
           multiple
           className="mt-2 block w-full text-sm file:mr-3 file:inline-flex file:min-h-11 file:items-center file:rounded-full file:border-0 file:bg-[#eef4fa] file:px-4 file:font-semibold"
         />
-        <span className="mt-1 block text-sm font-normal text-[#3d4f66]">Najwyżej 8 zdjęć razem, do 8 MB każdy.</span>
+        <span className="mt-1 block text-sm font-normal text-[#3d4f66]">
+          Możesz wybrać kilka plików naraz. Najwyżej 8 zdjęć razem, do 8 MB każdy. Zdjęcie, które nie jest porównaniem
+          przed i po, zostaw jako kolejne ujęcie — bez nowej karty.
+        </span>
       </label>
       <div className="flex flex-wrap items-center gap-4 pt-2">
         <button

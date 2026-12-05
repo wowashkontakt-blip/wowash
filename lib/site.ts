@@ -26,7 +26,7 @@ export const site = {
   towns: ["Konin", "Stare Miasto", "Żychlin", "Koło", "Turek", "Słupca"],
 } as const;
 
-/** Places from the client's service-area list. Shown as the checklist, not all as map borders. */
+/** Places from the client's service-area list. Mapped towns with a boundary are drawn on the map. */
 export const servedPlaces = [
   "Grojec",
   "Brzeźno k. Konina",
