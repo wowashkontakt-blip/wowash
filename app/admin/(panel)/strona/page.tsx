@@ -1,6 +1,10 @@
 import { changePassword } from "@/app/actions/password";
 import { ContentForm } from "@/components/admin/content-form";
+import { HeroForm } from "@/components/admin/hero-form";
+import { ReviewsForm } from "@/components/admin/reviews-form";
 import { AreaMap } from "@/components/home/area-map";
+import { readHeroSlides } from "@/lib/hero-store";
+import { readStoredReviews } from "@/lib/reviews-store";
 import { readContent } from "@/lib/site-content";
 
 const passwordNote = {
@@ -17,7 +21,7 @@ export default async function SiteEditorPage({
   searchParams: Promise<{ haslo?: string }>;
 }) {
   const params = await searchParams;
-  const content = await readContent();
+  const [content, slides, reviews] = await Promise.all([readContent(), readHeroSlides(), readStoredReviews()]);
   const note = params.haslo && params.haslo in passwordNote ? passwordNote[params.haslo as keyof typeof passwordNote] : "";
 
   return (
@@ -26,11 +30,13 @@ export default async function SiteEditorPage({
         <p className="text-xs font-bold tracking-[0.16em] text-[#2563eb] uppercase">Strona</p>
         <h1 className="mt-2 text-3xl">Treść i obszar</h1>
         <p className="mt-2 max-w-2xl text-sm text-[#3d4f66]">
-          Tu zmieniasz teksty i kolejność sekcji. Wyżej i niżej przestawia układ na stronie i w menu. Nowa miejscowość po zapisie dostaje granicę na mapie.
+          Tu zmieniasz teksty, kolejność sekcji i miejscowości. Na liście są wszystkie miejscowości z mapy. Nowa wejdzie, gdy da się narysować jej granicę. Jak się nie da, napisz do Jakuba.
         </p>
       </div>
 
       <ContentForm initial={content} />
+      <HeroForm slides={slides} />
+      <ReviewsForm reviews={reviews} />
 
       <section className="overflow-hidden rounded-2xl border border-[#d7e2ee] bg-white">
         <div className="px-5 pt-5">

@@ -8,7 +8,7 @@ const checks = [
   "Mapa strony i plik robots z adresem tej mapy.",
   "Dane firmy: nazwa, telefon, Konin 62-500, godziny, opinie i obszar — bez ulicy.",
   "Osobne dane usług i pytań FAQ, żeby wynik mógł pokazać rozwijane odpowiedzi.",
-  "Zdjęcia realizacji mają opis. Nowe karty dodajesz w Realizacjach.",
+  "Zdjęcia realizacji mają opis. Nowe karty dodajesz w Realizacjach, nie na tej stronie.",
   "Adres kanoniczny wskazuje na tę jedną stronę.",
 ];
 
@@ -82,7 +82,7 @@ export default async function SeoPage() {
           <li>W Google Search Console dodaj adres strony i wskaż mapę sitemap.xml.</li>
           <li>W wizytówce Google ustaw stronę jako witrynę i zostaw te same godziny oraz telefon.</li>
           <li>Proś klientów o opinię przy tej wizytówce. Opinie na stronie są już z Google.</li>
-          <li>Nowe zdjęcia realizacji wrzucaj tutaj, z prawdziwą miejscowością i opisem tego, co widać.</li>
+          <li>Nowe zdjęcia realizacji dodajesz w menu Realizacje, z miejscowością i opisem każdego zdjęcia.</li>
         </ol>
       </section>
     </div>

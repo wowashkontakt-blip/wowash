@@ -1,7 +1,9 @@
 import { ReviewReel } from "@/components/home/review-reel";
-import { reviewsSummary } from "@/lib/reviews";
+import { readStoredReviews, reviewSummary } from "@/lib/reviews-store";
 
-export function Reviews() {
+export async function Reviews() {
+  const reviews = await readStoredReviews();
+  const summary = reviewSummary(reviews);
   return (
     <section id="opinie" className="bg-white">
       <div className="brand-line h-0.5" aria-hidden />
@@ -12,13 +14,13 @@ export function Reviews() {
         </h2>
         <p className="mt-3 text-sm text-muted lg:text-base">
           <span className="font-semibold text-[#071428]">
-            {reviewsSummary.ratingValue} na 5
+            {summary.ratingValue} na 5
           </span>{" "}
-          · {reviewsSummary.count} opinii w {reviewsSummary.source}.
+          · {summary.count} opinii w {summary.source}.
         </p>
-        <ReviewReel />
+        <ReviewReel reviews={reviews} summary={summary} />
         <a
-          href={reviewsSummary.href}
+          href={summary.href}
           className="mx-auto mt-4 flex min-h-11 w-fit items-center text-sm font-semibold text-[#1e3a8a] underline-offset-4 hover:underline"
           rel="noopener noreferrer"
           target="_blank"

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { logout } from "@/app/actions/admin";
+import { InstallAdmin } from "@/components/admin/install-admin";
 import { cn } from "@/lib/utils";
 
 const nav = [
@@ -83,6 +84,7 @@ export function AdminShell({
         </Link>
         {links}
         <div className="mt-auto space-y-1 px-1 pt-6">
+          <InstallAdmin />
           <a
             href="/"
             className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-white/80 hover:bg-white/10"
@@ -109,6 +111,21 @@ export function AdminShell({
               </button>
             </div>
             {links}
+            <div className="mt-auto space-y-1 px-1 pt-6">
+              <InstallAdmin />
+              <a
+                href="/"
+                className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-white/80 hover:bg-white/10"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden />
+                Zobacz stronę
+              </a>
+              <form action={logout}>
+                <button type="submit" className="flex min-h-11 w-full items-center rounded-xl px-2 text-sm font-semibold text-white/80 hover:bg-white/10">
+                  Wyloguj
+                </button>
+              </form>
+            </div>
           </aside>
         </div>
       ) : null}

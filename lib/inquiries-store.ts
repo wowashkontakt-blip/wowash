@@ -9,7 +9,7 @@ import { quotePhotoName, type QuotePhoto } from "@/lib/quote-photos";
 import { isServiceId, type ServiceId } from "@/lib/services";
 import type { QuoteValues } from "@/lib/validations/quote";
 
-export type InquiryStatus = "nowe" | "poczta" | "wyslane";
+export type InquiryStatus = "nowe" | "poczta" | "wyslane" | "zalatwione";
 
 export type Inquiry = {
   id: string;
@@ -51,7 +51,7 @@ function inquiry(value: unknown): Inquiry | null {
   if (typeof row.id !== "string" || typeof row.email !== "string" || typeof row.name !== "string") return null;
   if (typeof row.service !== "string" || !isServiceId(row.service)) return null;
   const status: InquiryStatus =
-    row.status === "wyslane" || row.status === "poczta" ? row.status : "nowe";
+    row.status === "wyslane" || row.status === "poczta" || row.status === "zalatwione" ? row.status : "nowe";
   return {
     id: row.id,
     createdAt: typeof row.createdAt === "string" ? row.createdAt : new Date().toISOString(),
@@ -152,6 +152,23 @@ export async function addInquiry(values: QuoteValues, photos: QuotePhoto[] = [])
   );
   if (!saved) throw new Error("zapis");
   return next;
+}
+
+export async function setInquiryStatus(id: string, status: InquiryStatus) {
+  return updateMail(
+    (data) => ({
+      ...data,
+      inquiries: data.inquiries.map((item) => (item.id === id ? { ...item, status } : item)),
+    }),
+    (data) => data.inquiries.some((item) => item.id === id && item.status === status),
+  );
+}
+
+export async function deleteInquiry(id: string) {
+  return updateMail(
+    (data) => ({ ...data, inquiries: data.inquiries.filter((item) => item.id !== id) }),
+    (data) => !data.inquiries.some((item) => item.id === id),
+  );
 }
 
 export async function recordSentMail(entry: Omit<SentMail, "id" | "at"> & { inquiryId?: string }) {

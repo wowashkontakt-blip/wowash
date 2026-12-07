@@ -192,7 +192,7 @@ export function ContentForm({ initial }: { initial: SiteContent }) {
     reviews: (
       <section className="rounded-2xl border border-[#d7e2ee] bg-white p-5">
         <h2 className="text-lg font-bold">Opinie</h2>
-        <p className="mt-2 text-sm text-[#3d4f66]">Opinie pochodzą z Google. Tutaj ustawiasz tylko miejsce tej sekcji.</p>
+        <p className="mt-2 text-sm text-[#3d4f66]">Treść opinii zmienisz niżej na tej stronie. Tutaj ustawiasz tylko miejsce sekcji.</p>
       </section>
     ),
     steps: (
@@ -246,6 +246,9 @@ export function ContentForm({ initial }: { initial: SiteContent }) {
           <input className={field} value={content.hours} onChange={(event) => setContent({ ...content, hours: event.target.value })} />
         </label>
         <p className="mt-4 text-sm font-semibold">Miejscowości</p>
+        <p className="mt-1 text-sm font-normal text-[#3d4f66]">
+          Tu jest cała lista z mapy. Nową miejscowość da się dodać, gdy jest jej granica. Jak jej nie ma, napisz do Jakuba.
+        </p>
         <ul className="mt-2 space-y-2">
           {towns.map((town, index) => (
             <li key={town} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f3f7fb] px-3 py-2">

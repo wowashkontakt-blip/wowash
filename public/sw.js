@@ -1,4 +1,4 @@
-const CACHE = "wowash-v2";
+const CACHE = "wowash-v3";
 const SHELL = ["/", "/logo-mark.png", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -18,7 +18,11 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/api")) return;
+  if (url.pathname.startsWith("/api")) return;
+  if (url.pathname.startsWith("/admin")) {
+    if (event.request.mode === "navigate") event.respondWith(fetch(event.request));
+    return;
+  }
 
   if (event.request.mode === "navigate") {
     event.respondWith(

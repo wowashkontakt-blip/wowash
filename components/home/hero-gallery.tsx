@@ -10,40 +10,6 @@ type Slide = {
   compare?: boolean;
 };
 
-const slides: readonly Slide[] = [
-  {
-    src: "/realizacje/goslawice-porownanie.jpg",
-    alt: "Elewacja w Gosławicach: zacieki przed myciem i ta sama ściana po malowaniu.",
-    place: "Gosławice, Konin",
-    caption: "Mycie i malowanie elewacji",
-    compare: true,
-  },
-  {
-    src: "/realizacje/goslawice-mycie.jpg",
-    alt: "Mycie elewacji w Gosławicach. Część ściany jest już czysta, obok widać jeszcze osady.",
-    place: "Gosławice, Konin",
-    caption: "Mycie elewacji",
-  },
-  {
-    src: "/realizacje/kostka-plyta.jpg",
-    alt: "Mycie kostki brukowej. Obok siebie widać umytą i zabrudzoną część.",
-    place: "Kostka brukowa",
-    caption: "Mycie ciśnieniowe",
-  },
-  {
-    src: "/realizacje/goslawice-szczyt.jpg",
-    alt: "Świeżo pomalowana elewacja domu w Gosławicach, ściana szczytowa.",
-    place: "Gosławice, Konin",
-    caption: "Po malowaniu elewacji",
-  },
-  {
-    src: "/realizacje/kostka-sciezka.jpg",
-    alt: "Mycie ścieżki z kostki: jasny pas jest już umyty, dalsza część jeszcze zabrudzona.",
-    place: "Kostka brukowa",
-    caption: "Efekt mycia",
-  },
-];
-
 const INTERVAL_MS = 7000;
 
 function preload(src: string) {
@@ -56,11 +22,12 @@ function preload(src: string) {
   });
 }
 
-export function HeroGallery() {
+export function HeroGallery({ slides }: { slides: readonly Slide[] }) {
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const slide = slides[index]!;
+  const slide = slides[index] ?? slides[0];
+  if (!slide) return null;
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -80,15 +47,15 @@ export function HeroGallery() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [slides]);
 
   useEffect(() => {
-    if (!ready || reduceMotion) return;
+    if (!ready || reduceMotion || slides.length < 2) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % slides.length);
     }, INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [ready, reduceMotion, index]);
+  }, [ready, reduceMotion, index, slides.length]);
 
   return (
     <figure className="rise rise-3 flex min-h-0 min-w-0 flex-col">

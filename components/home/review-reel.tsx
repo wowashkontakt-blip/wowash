@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { googleReviews, reviewsSummary } from "@/lib/reviews";
+import type { StoredReview } from "@/lib/reviews-store";
 
 const DWELL_MS = 7000;
 
@@ -20,7 +20,13 @@ function pagesOf<T>(items: readonly T[], size: number) {
   return pages;
 }
 
-export function ReviewReel() {
+export function ReviewReel({
+  reviews,
+  summary,
+}: {
+  reviews: readonly StoredReview[];
+  summary: { ratingValue: string; count: number; source: string };
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [perPage, setPerPage] = useState(1);
   const [index, setIndex] = useState(0);
@@ -28,7 +34,7 @@ export function ReviewReel() {
   const [open, setOpen] = useState(false);
   const [reduced, setReduced] = useState(false);
   const prevHold = useRef(false);
-  const pages = pagesOf(googleReviews, perPage);
+  const pages = pagesOf(reviews, perPage);
   const pageCount = pages.length;
 
   useEffect(() => {
@@ -169,7 +175,7 @@ export function ReviewReel() {
         </div>
       )}
       <p className="sr-only">
-        {reviewsSummary.ratingValue} na 5, {reviewsSummary.count} opinii w {reviewsSummary.source}.
+        {summary.ratingValue} na 5, {summary.count} opinii w {summary.source}.
       </p>
     </div>
   );

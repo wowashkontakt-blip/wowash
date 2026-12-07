@@ -12,7 +12,8 @@ import { deleteMedia, uploadMedia } from "@/lib/cloud-state";
 import { imageContentType, imageExtension, imageKind } from "@/lib/image-bytes";
 import { clientIp, clearMarks, ipHash, blocked, mark } from "@/lib/rate-limit";
 import { changeRealizations, readRealizations } from "@/lib/realizations-store";
-import type { Realization, RealizationPhoto } from "@/lib/realizations";
+import type { PhotoRole, Realization, RealizationPhoto } from "@/lib/realizations";
+import type { Corner } from "@/lib/work-photos";
 import { isServiceId } from "@/lib/services";
 
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -52,6 +53,16 @@ function refresh() {
   revalidatePath("/");
   revalidatePath("/admin");
   revalidatePath("/admin/realizacje");
+}
+
+function parseRole(value: string): PhotoRole {
+  if (value === "przed" || value === "po" || value === "trwa" || value === "razem") return value;
+  return "po";
+}
+
+function parseCorner(value: string): Corner | undefined {
+  if (value === "tl" || value === "tr" || value === "bl" || value === "br") return value;
+  return undefined;
 }
 
 function realizationBack(id: string, query: string) {
@@ -94,7 +105,6 @@ export async function saveRealization(formData: FormData) {
   const title = text(formData, "title", 120);
   const place = text(formData, "place", 80);
   const description = text(formData, "description", 800);
-  const imageAlt = text(formData, "imageAlt", 180);
   const serviceValue = text(formData, "serviceId", 40);
   const serviceId = isServiceId(serviceValue) ? serviceValue : "";
 
@@ -105,19 +115,46 @@ export async function saveRealization(formData: FormData) {
   const id = requestedId || slug(title);
   const current = items.find((item) => item.id === id);
   const removed = new Set(
-    formData.getAll("remove").filter((value): value is string => typeof value === "string"),
+    formData.getAll("frameRemove").filter((value): value is string => typeof value === "string"),
+  );
+  const frameSrc = formData.getAll("frameSrc").map(String);
+  const frameAlt = formData.getAll("frameAlt").map((value) => String(value).trim().slice(0, 180));
+  const frameRole = formData.getAll("frameRole").map((value) => parseRole(String(value)));
+  const frameCompare = formData.getAll("frameCompare").map(String);
+  const framePrzed = formData.getAll("framePrzed").map(String);
+  const framePo = formData.getAll("framePo").map(String);
+  const known = new Map(
+    [
+      ...(current?.image
+        ? [{ src: current.image, alt: current.imageAlt, role: current.imageRole, compare: current.imageCompare }]
+        : []),
+      ...(current?.gallery ?? []),
+    ].map((frame) => [frame.src, frame]),
   );
   const kept: RealizationPhoto[] = [];
-  if (current?.image && !removed.has(current.image)) {
-    kept.push({ src: current.image, alt: imageAlt || current.imageAlt });
-  }
-  for (const frame of current?.gallery ?? []) {
-    if (!removed.has(frame.src)) kept.push(frame);
+  for (const [index, src] of frameSrc.entries()) {
+    if (!known.has(src) || removed.has(src)) continue;
+    const role = frameRole[index] ?? "po";
+    const compare = frameCompare[index];
+    const przedCorner = role === "razem" ? parseCorner(framePrzed[index] ?? "") : undefined;
+    const poCorner = role === "razem" ? parseCorner(framePo[index] ?? "") : undefined;
+    kept.push({
+      src,
+      alt: frameAlt[index] || title,
+      role,
+      compare: role === "razem" && !przedCorner && (compare === "side" || compare === "stack" || compare === "quad" || compare === "flip") ? compare : undefined,
+      przedCorner,
+      poCorner,
+    });
   }
 
   const uploads = formData
     .getAll("photos")
     .filter((value): value is File => value instanceof File && value.size > 0);
+  const newRoles = formData.getAll("roleNew").map((value) => parseRole(String(value)));
+  const newAlts = formData.getAll("altNew").map((value) => String(value).trim().slice(0, 180));
+  const newPrzed = formData.getAll("przedNew").map(String);
+  const newPo = formData.getAll("poNew").map(String);
 
   if (kept.length + uploads.length > MAX_PHOTOS) realizationBack(id, "blad=limit");
   if (uploads.some((file) => !file.type.startsWith("image/") || file.size > MAX_BYTES)) {
@@ -125,10 +162,19 @@ export async function saveRealization(formData: FormData) {
   }
 
   const added: RealizationPhoto[] = [];
-  for (const file of uploads) {
+  for (const [index, file] of uploads.entries()) {
     const src = await saveUpload(file, id);
     if (!src) realizationBack(id, "blad=plik");
-    else added.push({ src, alt: imageAlt || title });
+    else {
+      const role = newRoles[index] ?? "po";
+      added.push({
+        src,
+        alt: newAlts[index] || title,
+        role,
+        przedCorner: role === "razem" ? parseCorner(newPrzed[index] ?? "") : undefined,
+        poCorner: role === "razem" ? parseCorner(newPo[index] ?? "") : undefined,
+      });
+    }
   }
   for (const src of removed) void deleteMedia(src);
 
@@ -141,7 +187,11 @@ export async function saveRealization(formData: FormData) {
     description,
     serviceId,
     image: cover?.src ?? "",
-    imageAlt: imageAlt || title,
+    imageAlt: cover?.alt || title,
+    imageRole: cover?.role ?? "razem",
+    imageCompare: cover?.compare,
+    imagePrzedCorner: cover?.przedCorner,
+    imagePoCorner: cover?.poCorner,
     gallery,
     placeholder: !cover,
     exampleSlot: false,

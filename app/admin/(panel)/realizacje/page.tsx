@@ -12,7 +12,7 @@ function photoLabel(count: number) {
 }
 
 const notes: Record<string, string> = {
-  zapis: "Zapisane. Karta jest na stronie głównej.",
+  zapis: "Zapisane. Po odświeżeniu widać to na stronie głównej.",
   dysk: "Nie udało się zapisać pliku na dysku.",
 };
 
@@ -32,7 +32,7 @@ export default async function RealizationsPage({
           <p className="text-xs font-bold tracking-[0.16em] text-[#2563eb] uppercase">Strona</p>
           <h1 className="mt-2 text-3xl">Realizacje</h1>
           <p className="mt-2 max-w-xl text-sm text-[#3d4f66]">
-            Jedna karta to jedno zlecenie. Przed, po i dodatkowe zdjęcia tej samej pracy dodajesz razem.
+            To jest ta sama lista co na stronie. Przy zdjęciu ustawiasz Przed albo Po, a zapis trafia do bazy.
           </p>
         </div>
         <Link

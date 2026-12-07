@@ -1,5 +1,21 @@
 export type Compare = "side" | "stack" | "quad" | "flip";
 
+export type Corner = "tl" | "tr" | "bl" | "br";
+
+export function cornersFor(compare?: Compare): { przed: Corner; po: Corner } {
+  if (compare === "stack") return { przed: "tl", po: "bl" };
+  if (compare === "quad") return { przed: "tl", po: "br" };
+  if (compare === "flip") return { przed: "br", po: "bl" };
+  return { przed: "bl", po: "br" };
+}
+
+export const cornerClass: Record<Corner, string> = {
+  tl: "top-3 left-3",
+  tr: "top-3 right-3",
+  bl: "bottom-3 left-3",
+  br: "bottom-3 right-3",
+};
+
 export type Mark = "przed" | "po" | "trwa";
 
 export type WorkPhoto = {
@@ -9,6 +25,8 @@ export type WorkPhoto = {
   compare?: Compare;
   /** A single state, when the before and after are separate files. */
   mark?: Mark;
+  przedCorner?: Corner;
+  poCorner?: Corner;
 };
 
 export type WorkJob = {

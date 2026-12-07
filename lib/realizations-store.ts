@@ -4,16 +4,39 @@ import { readFile } from "fs/promises";
 import path from "path";
 
 import { isMediaUrl, mergeJson, readCloud } from "@/lib/cloud-state";
-import { realizations as seed, type Realization, type RealizationPhoto } from "@/lib/realizations";
+import { galleryRealizations } from "@/lib/gallery-jobs";
+import { type PhotoRole, type Realization, type RealizationPhoto } from "@/lib/realizations";
 import { isServiceId } from "@/lib/services";
 
 const filePath = path.join(process.cwd(), "data", "realizations.json");
 
+function asRole(value: unknown): PhotoRole {
+  if (value === "przed" || value === "po" || value === "trwa" || value === "razem") return value;
+  return "razem";
+}
+
+function asCompare(value: unknown): RealizationPhoto["compare"] {
+  if (value === "side" || value === "stack" || value === "quad" || value === "flip") return value;
+  return undefined;
+}
+
+function asCorner(value: unknown): RealizationPhoto["przedCorner"] {
+  if (value === "tl" || value === "tr" || value === "bl" || value === "br") return value;
+  return undefined;
+}
+
 function photo(value: unknown): RealizationPhoto | null {
   if (!value || typeof value !== "object") return null;
-  const row = value as { src?: unknown; alt?: unknown };
+  const row = value as { src?: unknown; alt?: unknown; role?: unknown; compare?: unknown; przedCorner?: unknown; poCorner?: unknown };
   if (typeof row.src !== "string" || !(row.src.startsWith("/realizacje/") || isMediaUrl(row.src))) return null;
-  return { src: row.src, alt: typeof row.alt === "string" ? row.alt : "" };
+  return {
+    src: row.src,
+    alt: typeof row.alt === "string" ? row.alt : "",
+    role: asRole(row.role),
+    compare: asCompare(row.compare),
+    przedCorner: asCorner(row.przedCorner),
+    poCorner: asCorner(row.poCorner),
+  };
 }
 
 function entry(value: unknown): Realization | null {
@@ -31,6 +54,10 @@ function entry(value: unknown): Realization | null {
     serviceId: typeof row.serviceId === "string" && isServiceId(row.serviceId) ? row.serviceId : "",
     image,
     imageAlt: typeof row.imageAlt === "string" ? row.imageAlt : row.title,
+    imageRole: asRole((row as { imageRole?: unknown }).imageRole),
+    imageCompare: asCompare((row as { imageCompare?: unknown }).imageCompare),
+    imagePrzedCorner: asCorner((row as { imagePrzedCorner?: unknown }).imagePrzedCorner),
+    imagePoCorner: asCorner((row as { imagePoCorner?: unknown }).imagePoCorner),
     gallery,
     placeholder: !image,
     exampleSlot: false,
@@ -46,16 +73,20 @@ export async function readRealizations(): Promise<Realization[]> {
   try {
     const raw = await readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [...seed];
-    return parsed.map(entry).filter((item): item is Realization => item !== null);
+    if (Array.isArray(parsed)) {
+      const items = parsed.map(entry).filter((item): item is Realization => item !== null);
+      if (items.length) return items;
+    }
   } catch {
-    return [...seed];
+    // The gallery in code is the list until the first save.
   }
+  return galleryRealizations();
 }
 
 function listed(value: unknown): Realization[] {
-  if (!Array.isArray(value)) return [...seed];
-  return value.map(entry).filter((item): item is Realization => item !== null);
+  if (!Array.isArray(value)) return galleryRealizations();
+  const items = value.map(entry).filter((item): item is Realization => item !== null);
+  return items.length ? items : galleryRealizations();
 }
 
 export async function changeRealizations(
@@ -65,7 +96,7 @@ export async function changeRealizations(
   const saved = await mergeJson<unknown>({
     name: "realizacje",
     filePath,
-    fallback: [...seed],
+    fallback: galleryRealizations(),
     mutate: (current) => mutate(listed(current)).slice(0, 40),
     done: (current) => done(listed(current)),
   });

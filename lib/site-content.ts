@@ -176,7 +176,7 @@ function orderedById<Id extends string, Fallback extends { id: Id }, Result>(
 
 export const readContent = unstable_cache(
   async () => normalizeContent(await readCloud<unknown>("site")),
-  ["site-content-v2"],
+  ["site-content-v3"],
   { tags: ["site-content"], revalidate: 3600 },
 );
 
@@ -206,7 +206,12 @@ export async function saveContent(input: SiteContent, townNames: string[]) {
     if (lookups > 0) await new Promise((resolve) => setTimeout(resolve, 1100));
     lookups += 1;
     const point = await geocodeTown(clipped);
-    if (!point) return { ok: false as const, message: `Nie znalazłem granicy „${clipped}” na mapie.` };
+    if (!point) {
+      return {
+        ok: false as const,
+        message: `Nie znalazłem granicy „${clipped}”. Napisz do Jakuba, to dopisze tę miejscowość na mapie.`,
+      };
+    }
     nextTowns.push({ name: clipped, lat: point.lat, lng: point.lng, rings: point.rings });
   }
 

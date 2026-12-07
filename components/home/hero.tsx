@@ -1,9 +1,10 @@
 import { HeroGallery } from "@/components/home/hero-gallery";
+import { readHeroSlides } from "@/lib/hero-store";
 import { readContent } from "@/lib/site-content";
 import { site, trustPoints } from "@/lib/site";
 
 export async function Hero() {
-  const content = await readContent();
+  const [content, slides] = await Promise.all([readContent(), readHeroSlides()]);
   const points = trustPoints.map((point, index) =>
     index === 1
       ? {
@@ -34,7 +35,7 @@ export async function Hero() {
         </div>
 
         <div className="mt-5 grid min-h-0 flex-1 items-center gap-5 lg:mt-4 lg:grid-cols-[1.25fr_0.75fr] lg:items-stretch lg:gap-8">
-          <HeroGallery />
+          <HeroGallery slides={slides} />
 
           <div className="rise rise-4 min-w-0 self-center rounded-[1.3rem] border border-white/70 bg-white/80 p-5 shadow-[0_18px_40px_-28px_rgba(7,20,40,0.45)] backdrop-blur-sm max-[380px]:p-4 lg:p-6">
             <p className="text-base leading-7 text-muted max-[380px]:text-sm max-[380px]:leading-6">{content.about}</p>

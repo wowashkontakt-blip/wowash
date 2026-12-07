@@ -1,5 +1,6 @@
-import { sendClientMail } from "@/app/actions/mail";
+import { markInquiry, removeInquiryAction, sendClientMail } from "@/app/actions/mail";
 import { readMail } from "@/lib/inquiries-store";
+import { fillLetter, readLetters } from "@/lib/letters";
 import { mailtoLink, mailFromServer } from "@/lib/mail";
 import { quotePhotoHref } from "@/lib/quote-photos";
 import { plDate } from "@/lib/pl-date";
@@ -10,22 +11,16 @@ const statusLabel = {
   nowe: "Nowe",
   poczta: "Czeka w poczcie",
   wyslane: "Wysłane",
+  zalatwione: "Załatwione",
 } as const;
-
-function draftFor(name: string, city: string, service: string) {
-  return {
-    subject: `WoWash — ${service}`,
-    body: `Dzień dobry ${name},\n\ndziękuję za wiadomość z miejscowości ${city}.\n\n${service}: \n\nPozdrawiam\nWoWash\n${site.phoneDisplay}`,
-  };
-}
 
 export default async function MailPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zapytanie?: string; wyslane?: string; poczta?: string; list?: string; blad?: string; powod?: string }>;
+  searchParams: Promise<{ zapytanie?: string; wyslane?: string; poczta?: string; list?: string; blad?: string; powod?: string; oznaczone?: string; usuniete?: string }>;
 }) {
   const params = await searchParams;
-  const mail = await readMail();
+  const [mail, letters] = await Promise.all([readMail(), readLetters()]);
   const inquiries = await Promise.all(
     mail.inquiries.map(async (item) => ({
       ...item,
@@ -37,7 +32,24 @@ export default async function MailPage({
   const selected = inquiries.find((item) => item.id === params.zapytanie);
   const prepared = mail.sent.find((item) => item.id === params.list);
   const draft = selected
-    ? draftFor(selected.name, selected.city, serviceTitle(selected.service))
+    ? {
+        subject: fillLetter(letters.customer.subject, {
+          imie: selected.name,
+          telefon: selected.phone,
+          email: selected.email,
+          miejscowosc: selected.city,
+          usluga: serviceTitle(selected.service),
+          wiadomosc: selected.message,
+        }),
+        body: fillLetter(letters.customer.body, {
+          imie: selected.name,
+          telefon: selected.phone,
+          email: selected.email,
+          miejscowosc: selected.city,
+          usluga: serviceTitle(selected.service),
+          wiadomosc: selected.message,
+        }),
+      }
     : { subject: "WoWash — wiadomość", body: `Dzień dobry,\n\n\nPozdrawiam\nWoWash\n${site.phoneDisplay}` };
   const serverReady = Boolean(mailFromServer());
   const openInMail = prepared ? mailtoLink(prepared.to, prepared.subject, prepared.body) : "";
@@ -73,6 +85,21 @@ export default async function MailPage({
             Otwórz w poczcie
           </a>
         </div>
+      ) : null}
+      {params.oznaczone ? (
+        <p role="status" className="rounded-2xl border border-[#d7e2ee] bg-white px-4 py-3 text-sm font-medium">
+          Zapytanie oznaczone jako załatwione.
+        </p>
+      ) : null}
+      {params.usuniete ? (
+        <p role="status" className="rounded-2xl border border-[#d7e2ee] bg-white px-4 py-3 text-sm font-medium">
+          Zapytanie usunięte.
+        </p>
+      ) : null}
+      {params.blad === "zapis" ? (
+        <p role="alert" className="rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm font-medium text-red-800">
+          Zapis nie wszedł. Spróbuj jeszcze raz.
+        </p>
       ) : null}
       {params.blad === "pola" ? (
         <p role="alert" className="rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm font-medium text-red-800">
@@ -156,9 +183,26 @@ export default async function MailPage({
                       </ul>
                     ) : null}
                   </div>
-                  <a href={`/admin/poczta?zapytanie=${item.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a]">
-                    Odpowiedz
-                  </a>
+                  <div className="flex flex-wrap gap-2">
+                    <a href={`/admin/poczta?zapytanie=${item.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a]">
+                      Odpowiedz
+                    </a>
+                    {item.status !== "zalatwione" ? (
+                      <form action={markInquiry}>
+                        <input type="hidden" name="id" value={item.id} />
+                        <input type="hidden" name="status" value="zalatwione" />
+                        <button type="submit" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a]">
+                          Załatwione
+                        </button>
+                      </form>
+                    ) : null}
+                    <form action={removeInquiryAction}>
+                      <input type="hidden" name="id" value={item.id} />
+                      <button type="submit" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#64748b]">
+                        Usuń
+                      </button>
+                    </form>
+                  </div>
                 </div>
               </li>
             ))}

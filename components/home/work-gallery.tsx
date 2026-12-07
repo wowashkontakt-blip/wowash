@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { framesOf, type Compare, type Mark, type WorkJob, type WorkPhoto } from "@/lib/work-photos";
+import { cornerClass, cornersFor, framesOf, type Compare, type Corner, type Mark, type WorkJob, type WorkPhoto } from "@/lib/work-photos";
 
 const previewCount = 4;
 
@@ -21,37 +21,14 @@ const markText: Record<Mark, string> = {
   trwa: "W trakcie",
 };
 
-function Marks({ kind, mark }: { kind?: Compare; mark?: Mark }) {
+function Marks({ kind, mark, przedCorner, poCorner }: { kind?: Compare; mark?: Mark; przedCorner?: Corner; poCorner?: Corner }) {
   if (mark) return <span className="compare-label top-3 left-3">{markText[mark]}</span>;
-  if (!kind) return null;
-  if (kind === "stack") {
-    return (
-      <>
-        <span className="compare-label top-3 left-3">Przed</span>
-        <span className="compare-label bottom-3 left-3">Po</span>
-      </>
-    );
-  }
-  if (kind === "quad") {
-    return (
-      <>
-        <span className="compare-label top-3 left-3">Przed</span>
-        <span className="compare-label right-3 bottom-3">Po</span>
-      </>
-    );
-  }
-  if (kind === "flip") {
-    return (
-      <>
-        <span className="compare-label bottom-3 left-3">Po</span>
-        <span className="compare-label right-3 bottom-3">Przed</span>
-      </>
-    );
-  }
+  const placed = przedCorner && poCorner ? { przed: przedCorner, po: poCorner } : kind ? cornersFor(kind) : null;
+  if (!placed) return null;
   return (
     <>
-      <span className="compare-label bottom-3 left-3">Przed</span>
-      <span className="compare-label right-3 bottom-3">Po</span>
+      <span className={`compare-label ${cornerClass[placed.przed]}`}>Przed</span>
+      <span className={`compare-label ${cornerClass[placed.po]}`}>Po</span>
     </>
   );
 }
@@ -119,6 +96,7 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
             <p className="text-xs tabular-nums text-white/80">
               {open.photo + 1} / {currentFrames.length}
             </p>
+            {current.alt ? <p className="mt-1 max-w-md text-xs text-white/80">{current.alt}</p> : null}
           </div>
           <button
             type="button"
@@ -150,7 +128,7 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
               alt={current.alt}
               className="max-h-[calc(100svh-8.5rem)] w-auto max-w-full rounded-2xl object-contain shadow-[0_28px_80px_-28px_rgba(0,0,0,0.75)]"
             />
-            <Marks kind={current.compare} mark={current.mark} />
+            <Marks kind={current.compare} mark={current.mark} przedCorner={current.przedCorner} poCorner={current.poCorner} />
           </div>
           {currentFrames.length > 1 ? (
             <button
@@ -243,7 +221,7 @@ function Shot({ photo, eager, fitted, onClick }: { photo: WorkPhoto; eager?: boo
         loading={eager ? "eager" : "lazy"}
         className={fitted ? "aspect-[3/4] w-full object-cover" : "block h-auto w-full"}
       />
-      <Marks kind={photo.compare} mark={photo.mark} />
+      <Marks kind={photo.compare} mark={photo.mark} przedCorner={photo.przedCorner} poCorner={photo.poCorner} />
     </button>
   );
 }

@@ -1,9 +1,9 @@
+import { realizationJobs } from "@/lib/gallery-jobs";
 import { WorkGallery } from "@/components/home/work-gallery";
 import type { Realization } from "@/lib/realizations";
-import { clientJobs } from "@/lib/work-photos";
 
-export function Realizations({ items: _items }: { items: readonly Realization[] }) {
-  const jobs = clientJobs;
+export function Realizations({ items }: { items: readonly Realization[] }) {
+  const jobs = realizationJobs(items);
 
   return (
     <section id="realizacje" className="section-mist">
