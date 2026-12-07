@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
 
 import { saveHero } from "@/app/actions/showcase";
 import type { HeroSlide } from "@/lib/hero-store";
@@ -8,9 +9,11 @@ import type { HeroSlide } from "@/lib/hero-store";
 export function HeroForm({ slides }: { slides: HeroSlide[] }) {
   const [items, setItems] = useState(slides);
   const [names, setNames] = useState<string[]>([]);
+  const filesRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
   const [ok, setOk] = useState(false);
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
 
   function move(index: number, delta: number) {
     const next = index + delta;
@@ -29,6 +32,12 @@ export function HeroForm({ slides }: { slides: HeroSlide[] }) {
           const result = await saveHero(formData);
           setOk(result.ok);
           setMessage(result.message);
+          if (result.ok) {
+            setItems(result.slides);
+            setNames([]);
+            if (filesRef.current) filesRef.current.value = "";
+            router.refresh();
+          }
         });
       }}
       className="space-y-4 rounded-2xl border border-[#d7e2ee] bg-white p-5"
@@ -51,9 +60,18 @@ export function HeroForm({ slides }: { slides: HeroSlide[] }) {
                 </button>
               </div>
               <input type="hidden" name="slideSrc" value={slide.src} />
-              <input name="slidePlace" defaultValue={slide.place} aria-label="Miejscowość slajdu" className="min-h-11 w-full rounded-xl border border-[#d7e2ee] px-3" />
-              <input name="slideCaption" defaultValue={slide.caption} aria-label="Podpis slajdu" className="min-h-11 w-full rounded-xl border border-[#d7e2ee] px-3" />
-              <input name="slideAlt" defaultValue={slide.alt} aria-label="Opis slajdu" className="min-h-11 w-full rounded-xl border border-[#d7e2ee] px-3" />
+              <label className="block text-sm font-semibold">
+                Miejscowość
+                <input name="slidePlace" defaultValue={slide.place} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e2ee] px-3 font-normal" />
+              </label>
+              <label className="block text-sm font-semibold">
+                Podpis pod zdjęciem
+                <input name="slideCaption" defaultValue={slide.caption} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e2ee] px-3 font-normal" />
+              </label>
+              <label className="block text-sm font-semibold">
+                Opis zdjęcia
+                <input name="slideAlt" defaultValue={slide.alt} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e2ee] px-3 font-normal" />
+              </label>
               <label className="flex min-h-11 items-center gap-2 text-sm">
                 <input type="checkbox" name="slideCompare" value={slide.src} defaultChecked={slide.compare} />
                 Na zdjęciu widać przed i po
@@ -69,6 +87,7 @@ export function HeroForm({ slides }: { slides: HeroSlide[] }) {
       <label className="block text-sm font-semibold">
         Dodaj zdjęcia
         <input
+          ref={filesRef}
           name="photos"
           type="file"
           accept="image/*"
@@ -92,7 +111,11 @@ export function HeroForm({ slides }: { slides: HeroSlide[] }) {
       <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-[#4C1D95] to-[#2563EB] px-5 font-semibold text-white disabled:opacity-60">
         {pending ? "Zapisuję…" : "Zapisz nagłówek"}
       </button>
-      {message ? <p className={ok ? "text-sm font-medium text-[#166534]" : "text-sm font-medium text-red-800"}>{message}</p> : null}
+      {message ? (
+        <p role={ok ? "status" : "alert"} className={ok ? "text-sm font-medium text-[#166534]" : "text-sm font-medium text-red-800"}>
+          {message}
+        </p>
+      ) : null}
     </form>
   );
 }

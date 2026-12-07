@@ -3,7 +3,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import { lookupPlace, ringsFor, type Ring } from "@/lib/area-boundaries";
-import { readCloud, writeCloud } from "@/lib/cloud-state";
+import { loadCloud, writeCloud } from "@/lib/cloud-state";
 import { sectionIds, type MapTown, type SectionId, type SiteContent, type TextPair } from "@/lib/content-types";
 import { faq as faqSeed } from "@/lib/faq";
 import { services as serviceSeed, serviceIds } from "@/lib/services";
@@ -174,11 +174,30 @@ function orderedById<Id extends string, Fallback extends { id: Id }, Result>(
   return next;
 }
 
-export const readContent = unstable_cache(
-  async () => normalizeContent(await readCloud<unknown>("site")),
+const readContentCached = unstable_cache(
+  async () => {
+    const stored = await loadCloud<unknown>("site");
+    if (!stored.ok) throw new Error("Nie udało się odczytać treści strony.");
+    return normalizeContent(stored.value);
+  },
   ["site-content-v3"],
   { tags: ["site-content"], revalidate: 3600 },
 );
+
+export async function readContent(): Promise<SiteContent> {
+  try {
+    return await readContentCached();
+  } catch {
+    return defaultContent;
+  }
+}
+
+/** Null means the database did not answer, so the editor must stay closed. */
+export async function readContentForEdit(): Promise<SiteContent | null> {
+  const stored = await loadCloud<unknown>("site");
+  if (!stored.ok) return null;
+  return normalizeContent(stored.value);
+}
 
 export async function geocodeTown(name: string) {
   const near = await lookupPlace(`${name}, województwo wielkopolskie, Polska`);
@@ -188,8 +207,13 @@ export async function geocodeTown(name: string) {
 }
 
 export async function saveContent(input: SiteContent, townNames: string[]) {
+  const stored = await loadCloud("site");
+  if (!stored.ok) {
+    return { ok: false as const, message: "Baza nie odpowiedziała. Nie zapisałem, żeby nie nadpisać obecnych tekstów." };
+  }
+  const previous = normalizeContent(stored.value);
   const base = normalizeContent(input);
-  const known = [...base.towns, ...defaultContent.towns];
+  const known = [...previous.towns, ...base.towns, ...defaultContent.towns];
   const nextTowns: MapTown[] = [];
   const fresh = townNames.map((name) => name.trim()).filter(Boolean).slice(0, 24);
   if (!fresh.length) return { ok: false as const, message: "Zostaw przynajmniej jedną miejscowość." };

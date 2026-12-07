@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 
 import { faqJsonLd, jsonLd, localBusinessJsonLd, getSiteUrl } from "@/lib/seo";
+import { withTownList } from "@/lib/faq";
 import { readContent } from "@/lib/site-content";
-import { servedPlaces, site } from "@/lib/site";
+import { site } from "@/lib/site";
 
 import "./globals.css";
 
@@ -76,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const business = localBusinessJsonLd({
     about: content.about,
     area: content.area,
-    towns: servedPlaces.map((name) => ({ name })),
+    towns: content.towns.map((town) => ({ name: town.name })),
     services: content.services,
   });
   return (
@@ -88,7 +89,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLd(faqJsonLd(content.faq)) }}
+          dangerouslySetInnerHTML={{
+            __html: jsonLd(
+              faqJsonLd(
+                content.faq.map((item) => ({
+                  ...item,
+                  answer: withTownList(
+                    item.answer,
+                    item.id,
+                    content.towns.map((town) => town.name),
+                  ),
+                })),
+              ),
+            ),
+          }}
         />
         {children}
       </body>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { saveReviews } from "@/app/actions/showcase";
@@ -10,6 +11,7 @@ export function ReviewsForm({ reviews }: { reviews: StoredReview[] }) {
   const [message, setMessage] = useState("");
   const [ok, setOk] = useState(false);
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
 
   function update(index: number, patch: Partial<StoredReview>) {
     setItems((current) => current.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)));
@@ -36,6 +38,7 @@ export function ReviewsForm({ reviews }: { reviews: StoredReview[] }) {
           const result = await saveReviews(items);
           setOk(result.ok);
           setMessage(result.message);
+          if (result.ok) router.refresh();
         });
       }}
     >
@@ -57,7 +60,10 @@ export function ReviewsForm({ reviews }: { reviews: StoredReview[] }) {
                 Usuń
               </button>
             </div>
-            <input value={item.author} aria-label="Autor opinii" onChange={(event) => update(index, { author: event.target.value })} className="min-h-11 w-full rounded-xl border border-[#d7e2ee] px-3" />
+            <label className="block text-sm font-semibold">
+              Autor
+              <input value={item.author} onChange={(event) => update(index, { author: event.target.value })} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e2ee] px-3 font-normal" />
+            </label>
             <label className="block text-sm font-semibold">
               Ocena
               <select value={item.rating} onChange={(event) => update(index, { rating: Number(event.target.value) })} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e2ee] bg-white px-3 font-normal">
@@ -68,7 +74,10 @@ export function ReviewsForm({ reviews }: { reviews: StoredReview[] }) {
                 ))}
               </select>
             </label>
-            <textarea value={item.text} aria-label="Treść opinii" onChange={(event) => update(index, { text: event.target.value })} className="min-h-28 w-full rounded-xl border border-[#d7e2ee] px-3 py-2" />
+            <label className="block text-sm font-semibold">
+              Treść
+              <textarea value={item.text} onChange={(event) => update(index, { text: event.target.value })} className="mt-1 min-h-28 w-full rounded-xl border border-[#d7e2ee] px-3 py-2 font-normal" />
+            </label>
           </li>
         ))}
       </ul>
@@ -82,7 +91,11 @@ export function ReviewsForm({ reviews }: { reviews: StoredReview[] }) {
       <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-[#4C1D95] to-[#2563EB] px-5 font-semibold text-white disabled:opacity-60">
         {pending ? "Zapisuję…" : "Zapisz opinie"}
       </button>
-      {message ? <p className={ok ? "text-sm font-medium text-[#166534]" : "text-sm font-medium text-red-800"}>{message}</p> : null}
+      {message ? (
+        <p role={ok ? "status" : "alert"} className={ok ? "text-sm font-medium text-[#166534]" : "text-sm font-medium text-red-800"}>
+          {message}
+        </p>
+      ) : null}
     </form>
   );
 }

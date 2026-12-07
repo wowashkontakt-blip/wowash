@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import type { PhotoRole, RealizationPhoto } from "@/lib/realizations";
-import { cornersFor, type Corner } from "@/lib/work-photos";
+import { cornersFor, separateCorners, type Corner } from "@/lib/work-photos";
 
 const roles: Array<[PhotoRole, string]> = [
   ["przed", "Przed"],
@@ -21,9 +21,9 @@ const corners: Array<[Corner, string]> = [
 
 function prepared(frames: RealizationPhoto[]): RealizationPhoto[] {
   return frames.map((frame) => {
-    if (frame.przedCorner && frame.poCorner) return frame;
     const guessed = cornersFor(frame.compare);
-    return { ...frame, przedCorner: frame.przedCorner ?? guessed.przed, poCorner: frame.poCorner ?? guessed.po };
+    const split = separateCorners(frame.przedCorner ?? guessed.przed, frame.poCorner ?? guessed.po);
+    return { ...frame, przedCorner: split.przed, poCorner: split.po };
   });
 }
 
@@ -31,7 +31,18 @@ export function PhotoList({ frames }: { frames: RealizationPhoto[] }) {
   const [items, setItems] = useState(() => prepared(frames));
 
   function update(index: number, patch: Partial<RealizationPhoto>) {
-    setItems((current) => current.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)));
+    setItems((current) =>
+      current.map((item, itemIndex) => {
+        if (itemIndex !== index) return item;
+        const next = { ...item, ...patch };
+        if (next.przedCorner && next.poCorner && next.przedCorner === next.poCorner) {
+          const other = separateCorners(next.przedCorner, next.przedCorner).po;
+          if (patch.poCorner) next.przedCorner = other;
+          else next.poCorner = other;
+        }
+        return next;
+      }),
+    );
   }
 
   function move(index: number, delta: number) {
@@ -49,7 +60,7 @@ export function PhotoList({ frames }: { frames: RealizationPhoto[] }) {
   return (
     <fieldset>
       <legend className="text-sm font-semibold">Zdjęcia tej realizacji</legend>
-      <p className="mt-1 text-sm text-[#3d4f66]">Ułóż kolejność przyciskami. Każde zdjęcie ma własny opis.</p>
+      <p className="mt-1 text-sm text-[#3d4f66]">Pierwsze zdjęcie jest na wierzchu karty. Kolejność zmieniasz przyciskami. Każde zdjęcie ma własny opis.</p>
       <ul className="mt-3 space-y-3">
         {items.map((frame, index) => (
           <li key={frame.src} className="overflow-hidden rounded-2xl border border-[#d7e2ee] sm:grid sm:grid-cols-[7rem_1fr]">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { saveLetters } from "@/app/actions/letters";
@@ -52,6 +53,7 @@ export function LettersForm({ initial }: { initial: Letters }) {
   const [message, setMessage] = useState("");
   const [ok, setOk] = useState(false);
   const [pending, start] = useTransition();
+  const router = useRouter();
 
   return (
     <div className="space-y-4">
@@ -80,12 +82,17 @@ export function LettersForm({ initial }: { initial: Letters }) {
               const result = await saveLetters(letters);
               setOk(result.ok);
               setMessage(result.message);
+              if (result.ok) router.refresh();
             });
           }}
         >
           {pending ? "Zapisuję…" : "Zapisz odpowiedzi"}
         </button>
-        {message ? <p className={ok ? "text-sm font-medium text-[#166534]" : "text-sm font-medium text-red-800"}>{message}</p> : null}
+        {message ? (
+          <p role={ok ? "status" : "alert"} className={ok ? "text-sm font-medium text-[#166534]" : "text-sm font-medium text-red-800"}>
+            {message}
+          </p>
+        ) : null}
       </div>
     </div>
   );

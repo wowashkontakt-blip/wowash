@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { RealizationForm } from "@/components/admin/realization-form";
-import { readRealizations } from "@/lib/realizations-store";
+import { readRealizationsForEdit } from "@/lib/realizations-store";
+import { services as serviceSeed } from "@/lib/services";
+import { readContentForEdit } from "@/lib/site-content";
 
 const notes: Record<string, string> = {
   zapis: "Zapisane. Odśwież stronę główną, jeśli karta jeszcze stoi w miejscu.",
@@ -10,6 +12,7 @@ const notes: Record<string, string> = {
   limit: "Najwyżej 8 zdjęć przy jednej realizacji.",
   plik: "Tylko obrazy, do 8 MB każdy.",
   dysk: "Nie udało się zapisać pliku na dysku.",
+  baza: "Baza nie odpowiedziała. Nic nie zmieniłem, żeby nie wgrać starej galerii.",
 };
 
 export default async function RealizationEditorPage({
@@ -22,8 +25,20 @@ export default async function RealizationEditorPage({
   const { id } = await params;
   const query = await searchParams;
   const creating = id === "nowa";
-  const items = await readRealizations();
-  const item = creating ? undefined : items.find((entry) => entry.id === id);
+  const [items, content] = await Promise.all([readRealizationsForEdit(), readContentForEdit()]);
+  if (!creating && !items) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4">
+        <Link href="/admin/realizacje" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a]">
+          Wróć do listy
+        </Link>
+        <p role="alert" className="rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">
+          Baza nie odpowiedziała. Tej realizacji nie otwieram, żeby zapis nie wgrał starej galerii.
+        </p>
+      </div>
+    );
+  }
+  const item = creating ? undefined : items?.find((entry) => entry.id === id);
   if (!creating && !item) notFound();
   const note = query.zapis ? notes.zapis : query.blad ? notes[query.blad] ?? "" : "";
 
@@ -33,11 +48,18 @@ export default async function RealizationEditorPage({
         Wróć do listy
       </Link>
       {note ? (
-        <p role="status" className="rounded-2xl border border-[#d7e2ee] bg-white px-4 py-3 text-sm font-medium">
+        <p
+          role={query.blad ? "alert" : "status"}
+          className={
+            query.blad
+              ? "rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm font-medium text-red-800"
+              : "rounded-2xl border border-[#d7e2ee] bg-white px-4 py-3 text-sm font-medium"
+          }
+        >
           {note}
         </p>
       ) : null}
-      <RealizationForm item={item} />
+      <RealizationForm item={item} services={content?.services ?? serviceSeed} />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { isGoogleReview, opinionCountLabel } from "@/lib/reviews";
 import type { StoredReview } from "@/lib/reviews-store";
 
 const DWELL_MS = 7000;
@@ -36,6 +37,7 @@ export function ReviewReel({
   const prevHold = useRef(false);
   const pages = pagesOf(reviews, perPage);
   const pageCount = pages.length;
+  const fromGoogle = reviews.length > 0 && reviews.every((item) => isGoogleReview(item.id));
 
   useEffect(() => {
     const sync = () => setPerPage(pageSizeForWidth(document.documentElement.clientWidth));
@@ -83,6 +85,8 @@ export function ReviewReel({
     setCycle((current) => current + 1);
   }
 
+  if (pageCount < 1) return null;
+
   return (
     <div
       ref={rootRef}
@@ -121,7 +125,7 @@ export function ReviewReel({
                       <summary className="flex flex-1 cursor-pointer list-none flex-col px-5 py-5 lg:px-6 lg:py-6 [&::-webkit-details-marker]:hidden">
                         <p className="text-sm font-semibold tracking-[0.14em] text-[#f5b400]">
                           <span className="sr-only">Ocena {review.rating} na 5. </span>
-                          <span aria-hidden>★★★★★</span>
+                          <span aria-hidden>{"★".repeat(review.rating)}{"☆".repeat(Math.max(0, 5 - review.rating))}</span>
                         </p>
                         <p className="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-[#071428] group-open:line-clamp-none">
                           {review.text}
@@ -129,7 +133,7 @@ export function ReviewReel({
                         <div className="mt-4 flex items-end justify-between gap-3 border-t border-line pt-3">
                           <div className="min-w-0">
                             <p className="text-sm font-semibold tracking-tight text-[#071428]">{review.author}</p>
-                            <p className="mt-0.5 text-xs text-muted">Opinia w Google</p>
+                            <p className="mt-0.5 text-xs text-muted">{isGoogleReview(review.id) ? "Opinia w Google" : "Opinia"}</p>
                           </div>
                           <span className="shrink-0 text-sm font-semibold text-[#1e3a8a] group-open:hidden">
                             Rozwiń
@@ -175,7 +179,8 @@ export function ReviewReel({
         </div>
       )}
       <p className="sr-only">
-        {summary.ratingValue} na 5, {summary.count} opinii w {summary.source}.
+        {summary.ratingValue} na 5, {opinionCountLabel(summary.count)}
+        {fromGoogle ? ` w ${summary.source}` : ""}.
       </p>
     </div>
   );

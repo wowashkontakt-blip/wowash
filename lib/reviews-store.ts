@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readCloud, writeCloud } from "@/lib/cloud-state";
+import { loadCloud, writeCloud } from "@/lib/cloud-state";
 import { googleReviews, reviewsSummary } from "@/lib/reviews";
 
 export type StoredReview = {
@@ -23,13 +23,29 @@ function review(value: unknown, index: number): StoredReview | null {
   };
 }
 
+function reviewsFrom(value: unknown): StoredReview[] {
+  const fallback = googleReviews.map((item) => ({ id: item.id, author: item.author, rating: item.rating, text: item.text }));
+  if (!Array.isArray(value)) return fallback;
+  const items = value.map(review).filter((item): item is StoredReview => item !== null);
+  return items.length ? items.slice(0, 20) : fallback;
+}
+
 export async function readStoredReviews(): Promise<StoredReview[]> {
-  const stored = await readCloud<unknown>("opinie");
-  if (!Array.isArray(stored)) {
-    return googleReviews.map((item) => ({ id: item.id, author: item.author, rating: item.rating, text: item.text }));
-  }
-  const items = stored.map(review).filter((item): item is StoredReview => item !== null);
-  return items.length ? items.slice(0, 20) : googleReviews.map((item) => ({ id: item.id, author: item.author, rating: item.rating, text: item.text }));
+  const stored = await loadCloud<unknown>("opinie");
+  if (!stored.ok) return reviewsFrom(null);
+  return reviewsFrom(stored.value);
+}
+
+/** Null means the database did not answer, so the editor must stay closed. */
+export async function readReviewsForEdit(): Promise<StoredReview[] | null> {
+  const stored = await loadCloud<unknown>("opinie");
+  if (!stored.ok) return null;
+  return reviewsFrom(stored.value);
+}
+
+export async function reviewsStoreOpen(): Promise<boolean> {
+  const stored = await loadCloud("opinie");
+  return stored.ok;
 }
 
 export async function writeStoredReviews(items: StoredReview[]) {

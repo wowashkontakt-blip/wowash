@@ -26,8 +26,8 @@ export function HeroGallery({ slides }: { slides: readonly Slide[] }) {
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const slide = slides[index] ?? slides[0];
-  if (!slide) return null;
+  const safeIndex = slides.length ? Math.min(index, slides.length - 1) : 0;
+  const slide = slides[safeIndex];
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -57,6 +57,8 @@ export function HeroGallery({ slides }: { slides: readonly Slide[] }) {
     return () => window.clearInterval(timer);
   }, [ready, reduceMotion, index, slides.length]);
 
+  if (!slide) return null;
+
   return (
     <figure className="rise rise-3 flex min-h-0 min-w-0 flex-col">
       <div className="relative min-h-0 flex-1 max-lg:aspect-[16/10] max-lg:flex-none">
@@ -66,7 +68,7 @@ export function HeroGallery({ slides }: { slides: readonly Slide[] }) {
         />
         <div className="card-shadow absolute inset-0 overflow-hidden rounded-[1.3rem] bg-[#dbeafe] ring-1 ring-white/70">
           {slides.map((item, slideIndex) => {
-            const active = slideIndex === index;
+            const active = slideIndex === safeIndex;
             return (
               <img
                 key={item.src}
@@ -89,15 +91,15 @@ export function HeroGallery({ slides }: { slides: readonly Slide[] }) {
               <span className="compare-label right-3 bottom-3">Po</span>
             </>
           ) : null}
-          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+          <div className={`absolute left-1/2 flex -translate-x-1/2 gap-1.5 ${slide.compare ? "bottom-12" : "bottom-3"}`}>
             {slides.map((item, slideIndex) => (
               <button
                 key={item.src}
                 type="button"
                 aria-label={`Pokaż zdjęcie: ${item.place}, ${item.caption}`}
-                aria-current={slideIndex === index ? "true" : undefined}
+                aria-current={slideIndex === safeIndex ? "true" : undefined}
                 className={`h-1.5 rounded-full transition-all duration-500 ${
-                  slideIndex === index ? "w-5 bg-white" : "w-1.5 bg-white/55"
+                  slideIndex === safeIndex ? "w-5 bg-white" : "w-1.5 bg-white/55"
                 }`}
                 onClick={() => setIndex(slideIndex)}
               />
@@ -107,7 +109,7 @@ export function HeroGallery({ slides }: { slides: readonly Slide[] }) {
       </div>
       <figcaption className="relative mt-2.5 flex h-5 shrink-0 items-baseline justify-between gap-3 text-sm">
         {slides.map((item, slideIndex) => {
-          const active = slideIndex === index;
+          const active = slideIndex === safeIndex;
           return (
             <span
               key={item.src}

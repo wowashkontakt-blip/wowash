@@ -3,7 +3,7 @@ import "server-only";
 import { readFile } from "fs/promises";
 import path from "path";
 
-import { isMediaUrl, mergeJson, readCloud } from "@/lib/cloud-state";
+import { isMediaUrl, loadCloud, mergeJson } from "@/lib/cloud-state";
 import { galleryRealizations } from "@/lib/gallery-jobs";
 import { type PhotoRole, type Realization, type RealizationPhoto } from "@/lib/realizations";
 import { isServiceId } from "@/lib/services";
@@ -64,12 +64,21 @@ function entry(value: unknown): Realization | null {
   };
 }
 
-export async function readRealizations(): Promise<Realization[]> {
-  const cloud = await readCloud<unknown>("realizacje");
-  if (Array.isArray(cloud)) {
-    const items = cloud.map(entry).filter((item): item is Realization => item !== null);
-    if (items.length) return items;
-  }
+function parsedRealizations(value: unknown): Realization[] {
+  if (!Array.isArray(value)) return [];
+  return value.map(entry).filter((item): item is Realization => item !== null);
+}
+
+/** Null means the database did not answer or the file is unreadable. An empty list is a real list. */
+export async function readRealizationsForEdit(): Promise<Realization[] | null> {
+  const cloud = await loadCloud<unknown>("realizacje");
+  if (!cloud.ok) return null;
+  if (cloud.value == null) return localRealizations();
+  if (!Array.isArray(cloud.value)) return null;
+  return parsedRealizations(cloud.value);
+}
+
+async function localRealizations(): Promise<Realization[]> {
   try {
     const raw = await readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as unknown;
@@ -83,10 +92,14 @@ export async function readRealizations(): Promise<Realization[]> {
   return galleryRealizations();
 }
 
+export async function readRealizations(): Promise<Realization[]> {
+  const items = await readRealizationsForEdit();
+  return items ?? galleryRealizations();
+}
+
 function listed(value: unknown): Realization[] {
-  if (!Array.isArray(value)) return galleryRealizations();
-  const items = value.map(entry).filter((item): item is Realization => item !== null);
-  return items.length ? items : galleryRealizations();
+  if (!Array.isArray(value)) throw new Error("shape");
+  return parsedRealizations(value);
 }
 
 export async function changeRealizations(

@@ -1,5 +1,5 @@
 import { getSiteUrl } from "@/lib/seo";
-import { readContent } from "@/lib/site-content";
+import { readContentForEdit } from "@/lib/site-content";
 import { site } from "@/lib/site";
 
 const checks = [
@@ -13,7 +13,17 @@ const checks = [
 ];
 
 export default async function SeoPage() {
-  const content = await readContent();
+  const content = await readContentForEdit();
+  if (!content) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-3xl">Pozycjonowanie</h1>
+        <p role="alert" className="rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">
+          Baza nie odpowiedziała. Nie pokazuję tu zapasowych tekstów, bo to nie jest to, co jest teraz na stronie.
+        </p>
+      </div>
+    );
+  }
   const title = `WoWash — ${content.tagline}`.replace(/\s+/g, " ").trim();
   const description = content.about.replace(/\s+/g, " ").trim().slice(0, 180);
   const origin = getSiteUrl();

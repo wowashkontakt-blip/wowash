@@ -9,6 +9,14 @@ export function cornersFor(compare?: Compare): { przed: Corner; po: Corner } {
   return { przed: "bl", po: "br" };
 }
 
+const cornerOrder: Corner[] = ["bl", "br", "tl", "tr"];
+
+export function separateCorners(przed: Corner, po: Corner): { przed: Corner; po: Corner } {
+  if (przed !== po) return { przed, po };
+  const next = cornerOrder.find((corner) => corner !== przed) ?? "br";
+  return { przed, po: next };
+}
+
 export const cornerClass: Record<Corner, string> = {
   tl: "top-3 left-3",
   tr: "top-3 right-3",
@@ -32,6 +40,8 @@ export type WorkPhoto = {
 export type WorkJob = {
   id: string;
   title: string;
+  place?: string;
+  description?: string;
   photos: readonly WorkPhoto[];
 };
 

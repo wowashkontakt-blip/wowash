@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 
 import { saveSiteContent } from "@/app/actions/content";
@@ -52,9 +53,11 @@ export function ContentForm({ initial }: { initial: SiteContent }) {
   const [content, setContent] = useState(initial);
   const [towns, setTowns] = useState(initial.towns.map((town) => town.name));
   const [draft, setDraft] = useState("");
+  const [townNote, setTownNote] = useState("");
   const [message, setMessage] = useState("");
   const [ok, setOk] = useState(false);
   const [pending, start] = useTransition();
+  const router = useRouter();
 
   function save() {
     setMessage("");
@@ -65,7 +68,20 @@ export function ContentForm({ initial }: { initial: SiteContent }) {
       );
       setOk(result.ok);
       setMessage(result.message);
+      if (result.ok) router.refresh();
     });
+  }
+
+  function addTown() {
+    const name = draft.trim();
+    if (!name) return;
+    if (towns.some((town) => town.toLocaleLowerCase("pl") === name.toLocaleLowerCase("pl"))) {
+      setTownNote("Ta miejscowość już jest na liście.");
+      return;
+    }
+    setTowns([...towns, name]);
+    setDraft("");
+    setTownNote("");
   }
 
   function shiftSection(index: number, direction: -1 | 1) {
@@ -271,30 +287,26 @@ export function ContentForm({ initial }: { initial: SiteContent }) {
             className={field}
             value={draft}
             placeholder="Nowa miejscowość"
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setTownNote("");
+            }}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return;
               event.preventDefault();
-              const name = draft.trim();
-              if (!name || towns.some((town) => town.toLocaleLowerCase("pl") === name.toLocaleLowerCase("pl"))) return;
-              setTowns([...towns, name]);
-              setDraft("");
+              addTown();
             }}
           />
           <button
             type="button"
             className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#071428] px-5 text-sm font-semibold text-white"
-            onClick={() => {
-              const name = draft.trim();
-              if (!name || towns.some((town) => town.toLocaleLowerCase("pl") === name.toLocaleLowerCase("pl"))) return;
-              setTowns([...towns, name]);
-              setDraft("");
-            }}
+            onClick={addTown}
           >
             Dodaj
           </button>
         </div>
-        <p className="mt-2 text-sm text-[#3d4f66]">Po zapisie granice obejmują całą listę, w tej kolejności.</p>
+        {townNote ? <p className="mt-2 text-sm font-medium text-red-800">{townNote}</p> : null}
+        <p className="mt-2 text-sm text-[#3d4f66]">Po zapisie granice obejmują całą listę, w tej kolejności. Mapa pod formularzem odświeży się po zapisie.</p>
       </section>
     ),
     faq: (
@@ -381,7 +393,7 @@ export function ContentForm({ initial }: { initial: SiteContent }) {
           {pending ? "Zapisuję…" : "Zapisz stronę"}
         </button>
         {message ? (
-          <p role="status" className={ok ? "text-sm font-medium text-[#166534]" : "text-sm font-medium text-red-800"}>
+          <p role={ok ? "status" : "alert"} className={ok ? "text-sm font-medium text-[#166534]" : "text-sm font-medium text-red-800"}>
             {message}
           </p>
         ) : null}

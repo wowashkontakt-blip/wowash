@@ -2,6 +2,18 @@ import { site } from "@/lib/site";
 
 export const googleReviewsHref = site.mapsLink;
 
+export function isGoogleReview(id: string) {
+  return googleReviews.some((item) => item.id === id);
+}
+
+export function opinionCountLabel(count: number) {
+  if (count === 1) return "1 opinia";
+  const last = count % 10;
+  const hundred = count % 100;
+  if (last >= 2 && last <= 4 && (hundred < 12 || hundred > 14)) return `${count} opinie`;
+  return `${count} opinii`;
+}
+
 export const reviewsSummary = {
   ratingValue: "5,0",
   ratingNumeric: 5,

@@ -5,7 +5,18 @@ const pathLabel: Record<string, string> = {
 };
 
 export default async function TrafficPage() {
-  const traffic = await readTraffic();
+  const loaded = await readTraffic();
+  if (!loaded.ok) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-3xl">Ruch</h1>
+        <p role="alert" className="rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">
+          Baza nie odpowiedziała. Nie pokazuję zera, bo odsłony mogą tam być.
+        </p>
+      </div>
+    );
+  }
+  const traffic = loaded.data;
   const days = viewsOn(traffic.days, 14);
   const peak = Math.max(1, ...days.map((day) => day.value));
   const today = days.at(-1)?.value ?? 0;

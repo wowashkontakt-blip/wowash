@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readCloud, writeCloud } from "@/lib/cloud-state";
+import { loadCloud, writeCloud } from "@/lib/cloud-state";
 import { getSiteUrl } from "@/lib/seo";
 import { site } from "@/lib/site";
 
@@ -36,12 +36,29 @@ function piece(value: unknown, fallback: LetterTemplate): LetterTemplate {
   };
 }
 
-export async function readLetters(): Promise<Letters> {
-  const stored = await readCloud<Partial<Letters>>("letters");
+export async function lettersStoreOpen(): Promise<boolean> {
+  const stored = await loadCloud("letters");
+  return stored.ok;
+}
+
+function lettersFrom(value: Partial<Letters> | null): Letters {
   return {
-    customer: piece(stored?.customer, defaultLetters.customer),
-    owner: piece(stored?.owner, defaultLetters.owner),
+    customer: piece(value?.customer, defaultLetters.customer),
+    owner: piece(value?.owner, defaultLetters.owner),
   };
+}
+
+export async function readLetters(): Promise<Letters> {
+  const stored = await loadCloud<Partial<Letters>>("letters");
+  if (!stored.ok) return defaultLetters;
+  return lettersFrom(stored.value);
+}
+
+/** Null means the database did not answer, so the editor must stay closed. */
+export async function readLettersForEdit(): Promise<Letters | null> {
+  const stored = await loadCloud<Partial<Letters>>("letters");
+  if (!stored.ok) return null;
+  return lettersFrom(stored.value);
 }
 
 export async function writeLetters(letters: Letters) {

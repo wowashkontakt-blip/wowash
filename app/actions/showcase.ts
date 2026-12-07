@@ -6,10 +6,10 @@ import path from "path";
 import { revalidatePath } from "next/cache";
 
 import { isAdmin } from "@/lib/admin-session";
-import { uploadMedia } from "@/lib/cloud-state";
-import { readHeroSlides, writeHeroSlides, type HeroSlide } from "@/lib/hero-store";
+import { loadCloud, uploadMedia } from "@/lib/cloud-state";
+import { heroSlidesFrom, writeHeroSlides, type HeroSlide } from "@/lib/hero-store";
 import { imageContentType, imageExtension, imageKind } from "@/lib/image-bytes";
-import { writeStoredReviews, type StoredReview } from "@/lib/reviews-store";
+import { reviewsStoreOpen, writeStoredReviews, type StoredReview } from "@/lib/reviews-store";
 
 async function saveUpload(file: File): Promise<string | null> {
   const bytes = Buffer.from(await file.arrayBuffer());
@@ -31,7 +31,14 @@ function field(formData: FormData, key: string, max: number) {
 
 export async function saveHero(formData: FormData) {
   if (!(await isAdmin())) return { ok: false as const, message: "Zaloguj się ponownie." };
-  const current = await readHeroSlides();
+  const stored = await loadCloud<unknown>("hero");
+  if (!stored.ok) {
+    return { ok: false as const, message: "Baza nie odpowiedziała. Nie zapisałem nagłówka, żeby nie wgrać starej wersji." };
+  }
+  const current = heroSlidesFrom(stored.value);
+  if (!current) {
+    return { ok: false as const, message: "Baza nie odpowiedziała. Nie zapisałem nagłówka, żeby nie wgrać starej wersji." };
+  }
   const known = new Map(current.map((slide) => [slide.src, slide]));
   const srcs = formData.getAll("slideSrc").map(String);
   const removed = new Set(formData.getAll("slideRemove").map(String));
@@ -41,7 +48,7 @@ export async function saveHero(formData: FormData) {
   const captions = formData.getAll("slideCaption").map((value) => String(value).trim().slice(0, 80));
   const slides: HeroSlide[] = [];
   srcs.forEach((src, index) => {
-    if (!known.has(src) || removed.has(src)) return;
+    if (!known.has(src) || removed.has(src) || slides.some((item) => item.src === src)) return;
     slides.push({
       src,
       alt: alts[index] || known.get(src)?.alt || "",
@@ -74,11 +81,14 @@ export async function saveHero(formData: FormData) {
   if (!saved) return { ok: false as const, message: "Zapis nie wszedł." };
   revalidatePath("/");
   revalidatePath("/admin/strona");
-  return { ok: true as const, message: "Nagłówek zapisany. Widać go na stronie." };
+  return { ok: true as const, message: "Nagłówek zapisany. Widać go na stronie.", slides };
 }
 
 export async function saveReviews(items: StoredReview[]) {
   if (!(await isAdmin())) return { ok: false as const, message: "Zaloguj się ponownie." };
+  if (!(await reviewsStoreOpen())) {
+    return { ok: false as const, message: "Baza nie odpowiedziała. Nie zapisałem opinii, żeby nie wgrać starej listy." };
+  }
   const clean = items
     .map((item, index) => ({
       id: item.id?.slice(0, 40) || `opinia-${index + 1}`,

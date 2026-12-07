@@ -19,6 +19,10 @@ function config(): Remote | null {
   return { url: url.replace(/\/$/, ""), key };
 }
 
+export function cloudConfigured() {
+  return config() !== null;
+}
+
 function authHeaders(remote: Remote, extra?: Record<string, string>) {
   return {
     apikey: remote.key,
@@ -85,6 +89,11 @@ async function readCloudResult<T>(name: string): Promise<CloudResult<T>> {
 export async function readCloud<T>(name: string): Promise<T | null> {
   const result = await readCloudResult<T>(name);
   return result.ok ? result.value : null;
+}
+
+/** `missing` means the file was never saved. `error` means do not overwrite it. */
+export async function loadCloud<T>(name: string): Promise<{ ok: true; value: T | null } | { ok: false }> {
+  return readCloudResult<T>(name);
 }
 
 export async function writeCloud(name: string, value: unknown) {

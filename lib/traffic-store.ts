@@ -3,7 +3,7 @@ import "server-only";
 import { readFile } from "fs/promises";
 import path from "path";
 
-import { mergeJson, readCloud } from "@/lib/cloud-state";
+import { cloudConfigured, loadCloud, mergeJson } from "@/lib/cloud-state";
 
 export type TrafficSnapshot = {
   total: number;
@@ -48,9 +48,7 @@ function trim(snap: TrafficSnapshot): TrafficSnapshot {
   };
 }
 
-async function readSnapshot(): Promise<TrafficSnapshot> {
-  const cloud = await readCloud<Partial<TrafficSnapshot>>("traffic");
-  const parsed = cloud ?? (await readLocal());
+function snapshotFrom(parsed: Partial<TrafficSnapshot> | null): TrafficSnapshot {
   return trim({
     total: typeof parsed?.total === "number" ? parsed.total : 0,
     days: parsed?.days && typeof parsed.days === "object" ? parsed.days : {},
@@ -58,6 +56,15 @@ async function readSnapshot(): Promise<TrafficSnapshot> {
     ops: Array.isArray(parsed?.ops) ? parsed.ops.filter((item): item is string => typeof item === "string") : [],
     seen: parsed?.seen && typeof parsed.seen === "object" ? (parsed.seen as Record<string, number>) : {},
   });
+}
+
+export async function readTraffic(): Promise<{ ok: true; data: TrafficSnapshot } | { ok: false }> {
+  if (cloudConfigured()) {
+    const cloud = await loadCloud<Partial<TrafficSnapshot>>("traffic");
+    if (!cloud.ok) return { ok: false };
+    return { ok: true, data: snapshotFrom(cloud.value) };
+  }
+  return { ok: true, data: snapshotFrom(await readLocal()) };
 }
 
 async function readLocal(): Promise<Partial<TrafficSnapshot> | null> {
@@ -90,10 +97,6 @@ export async function recordPageView(viewPath: string, visitor: string) {
     },
     done: (current) => (current.ops ?? []).includes(op) || (current.seen?.[visitor] ?? 0) > now - 30_000,
   }).catch(() => false);
-}
-
-export async function readTraffic() {
-  return readSnapshot();
 }
 
 export function viewsOn(days: Record<string, number>, count: number) {

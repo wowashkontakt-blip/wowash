@@ -25,10 +25,12 @@ function Marks({ kind, mark, przedCorner, poCorner }: { kind?: Compare; mark?: M
   if (mark) return <span className="compare-label top-3 left-3">{markText[mark]}</span>;
   const placed = przedCorner && poCorner ? { przed: przedCorner, po: poCorner } : kind ? cornersFor(kind) : null;
   if (!placed) return null;
+  const stacked = placed.przed === placed.po;
+  const nudge = stacked ? (placed.po === "tl" || placed.po === "tr" ? "translate-y-10" : "-translate-y-10") : "";
   return (
     <>
       <span className={`compare-label ${cornerClass[placed.przed]}`}>Przed</span>
-      <span className={`compare-label ${cornerClass[placed.po]}`}>Po</span>
+      <span className={`compare-label ${cornerClass[placed.po]} ${nudge}`}>Po</span>
     </>
   );
 }
@@ -92,10 +94,16 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
       >
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div>
-            <p className="text-sm font-semibold">{currentJob.title}</p>
+            <p className="text-sm font-semibold">
+              {currentJob.title}
+              {currentJob.place ? <span className="font-medium text-white/80"> · {currentJob.place}</span> : null}
+            </p>
             <p className="text-xs tabular-nums text-white/80">
               {open.photo + 1} / {currentFrames.length}
             </p>
+            {currentJob.description && currentJob.description.trim() !== currentJob.title.trim() ? (
+              <p className="mt-1 max-w-md text-xs leading-5 text-white/80">{currentJob.description}</p>
+            ) : null}
             {current.alt ? <p className="mt-1 max-w-md text-xs text-white/80">{current.alt}</p> : null}
           </div>
           <button
@@ -166,7 +174,7 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
 
   return (
     <>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:mt-8">
+      <ul className="mt-6 grid items-start gap-4 sm:grid-cols-2 lg:mt-8">
         {visible.map((job, jobIndex) => {
           const order = framesOf(job);
           const compared = order.filter((item) => item.compare);
@@ -181,15 +189,28 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
             >
               <p className="px-4 pt-3 text-sm font-semibold text-[#071428]">
                 {job.title}
+                {job.place ? <span className="font-medium text-[#3d4f66]"> · {job.place}</span> : null}
                 {order.length > 1 ? <span className="font-medium text-[#3d4f66]"> · {photoLabel(order.length)}</span> : null}
               </p>
-              <div className="space-y-1 p-1">
+              {job.description && job.description.trim() !== job.title.trim() ? (
+                <p className="line-clamp-2 px-4 pt-1 text-sm leading-6 text-[#3d4f66]">{job.description}</p>
+              ) : null}
+              <div className="flex h-[22rem] min-h-0 flex-col gap-1 p-1 sm:h-[26rem]">
+                {order.length === 0 ? <p className="px-3 py-6 text-sm text-[#3d4f66]">Zdjęcie do podmiany</p> : null}
                 {compared.map((item) => (
-                  <Shot key={item.src} photo={item} eager={jobIndex < 2} onClick={() => openAt(item)} />
+                  <div key={item.src} className="min-h-0 flex-1">
+                    <Shot photo={item} eager={jobIndex < 2} fill onClick={() => openAt(item)} />
+                  </div>
                 ))}
-                {przed.length > 0 || po.length > 0 ? <Pairs przed={przed} po={po} onOpen={openAt} /> : null}
+                {przed.length > 0 || po.length > 0 ? (
+                  <div className="min-h-0 flex-1">
+                    <Pairs przed={przed} po={po} onOpen={openAt} />
+                  </div>
+                ) : null}
                 {trwa.map((item) => (
-                  <Shot key={item.src} photo={item} onClick={() => openAt(item)} />
+                  <div key={item.src} className="min-h-0 flex-1">
+                    <Shot photo={item} fill onClick={() => openAt(item)} />
+                  </div>
                 ))}
               </div>
             </li>
@@ -210,16 +231,16 @@ export function WorkGallery({ jobs }: { jobs: readonly WorkJob[] }) {
   );
 }
 
-function Shot({ photo, eager, fitted, onClick }: { photo: WorkPhoto; eager?: boolean; fitted?: boolean; onClick: () => void }) {
+function Shot({ photo, eager, fill, onClick }: { photo: WorkPhoto; eager?: boolean; fill?: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={photo.alt} className="relative block w-full cursor-zoom-in overflow-hidden rounded-xl text-left">
+    <button type="button" onClick={onClick} aria-label={photo.alt} className="relative block h-full w-full cursor-zoom-in overflow-hidden rounded-xl text-left">
       <img
         src={photo.src}
         alt={photo.alt}
         width={1200}
         height={1600}
         loading={eager ? "eager" : "lazy"}
-        className={fitted ? "aspect-[3/4] w-full object-cover" : "block h-auto w-full"}
+        className={fill ? "h-full w-full object-cover" : "block h-auto w-full"}
       />
       <Marks kind={photo.compare} mark={photo.mark} przedCorner={photo.przedCorner} poCorner={photo.poCorner} />
     </button>
@@ -227,16 +248,23 @@ function Shot({ photo, eager, fitted, onClick }: { photo: WorkPhoto; eager?: boo
 }
 
 function Pairs({ przed, po, onOpen }: { przed: WorkPhoto[]; po: WorkPhoto[]; onOpen: (photo: WorkPhoto) => void }) {
-  const rows = Math.max(przed.length, po.length);
+  const columns = [
+    przed.length ? { title: "Przed", photos: przed } : null,
+    po.length ? { title: "Po", photos: po } : null,
+  ].filter((column): column is { title: string; photos: WorkPhoto[] } => column !== null);
   return (
-    <div className="grid grid-cols-2 gap-1">
-      <p className="px-2 pt-1 text-xs font-bold tracking-wide text-[#3d4f66] uppercase">Przed</p>
-      <p className="px-2 pt-1 text-xs font-bold tracking-wide text-[#3d4f66] uppercase">Po</p>
-      {Array.from({ length: rows }, (_, index) => (
-        <span key={przed[index]?.src ?? po[index]?.src ?? index} className="contents">
-          {przed[index] ? <Shot photo={przed[index]} fitted onClick={() => onOpen(przed[index])} /> : <span />}
-          {po[index] ? <Shot photo={po[index]} fitted onClick={() => onOpen(po[index])} /> : <span />}
-        </span>
+    <div className={columns.length > 1 ? "grid h-full min-h-0 grid-cols-2 gap-1" : "grid h-full min-h-0 gap-1"}>
+      {columns.map((column) => (
+        <div key={column.title} className="flex h-full min-h-0 flex-col gap-1">
+          <p className="shrink-0 px-2 pt-1 text-xs font-bold tracking-wide text-[#3d4f66] uppercase">{column.title}</p>
+          <div className="flex min-h-0 flex-1 flex-col gap-1">
+            {column.photos.map((item) => (
+              <div key={item.src} className="min-h-0 flex-1">
+                <Shot photo={item} fill onClick={() => onOpen(item)} />
+              </div>
+            ))}
+          </div>
+        </div>
       ))}
     </div>
   );

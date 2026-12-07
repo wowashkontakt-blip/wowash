@@ -1,9 +1,11 @@
 import { ReviewReel } from "@/components/home/review-reel";
+import { isGoogleReview, opinionCountLabel } from "@/lib/reviews";
 import { readStoredReviews, reviewSummary } from "@/lib/reviews-store";
 
 export async function Reviews() {
   const reviews = await readStoredReviews();
   const summary = reviewSummary(reviews);
+  const fromGoogle = reviews.length > 0 && reviews.every((item) => isGoogleReview(item.id));
   return (
     <section id="opinie" className="bg-white">
       <div className="brand-line h-0.5" aria-hidden />
@@ -16,7 +18,8 @@ export async function Reviews() {
           <span className="font-semibold text-[#071428]">
             {summary.ratingValue} na 5
           </span>{" "}
-          · {summary.count} opinii w {summary.source}.
+          · {opinionCountLabel(summary.count)}
+          {fromGoogle ? ` w ${summary.source}` : ""}.
         </p>
         <ReviewReel reviews={reviews} summary={summary} />
         <a

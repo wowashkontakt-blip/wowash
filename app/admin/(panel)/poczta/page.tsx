@@ -1,6 +1,6 @@
 import { markInquiry, removeInquiryAction, sendClientMail } from "@/app/actions/mail";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { readMail } from "@/lib/inquiries-store";
-import { fillLetter, readLetters } from "@/lib/letters";
 import { mailtoLink, mailFromServer } from "@/lib/mail";
 import { quotePhotoHref } from "@/lib/quote-photos";
 import { plDate } from "@/lib/pl-date";
@@ -20,7 +20,18 @@ export default async function MailPage({
   searchParams: Promise<{ zapytanie?: string; wyslane?: string; poczta?: string; list?: string; blad?: string; powod?: string; oznaczone?: string; usuniete?: string }>;
 }) {
   const params = await searchParams;
-  const [mail, letters] = await Promise.all([readMail(), readLetters()]);
+  const loaded = await readMail();
+  if (!loaded.ok) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-3xl">Poczta</h1>
+        <p role="alert" className="rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">
+          Baza nie odpowiedziała. Nie pokazuję pustej skrzynki, bo zapytania mogą tam być.
+        </p>
+      </div>
+    );
+  }
+  const mail = loaded.data;
   const inquiries = await Promise.all(
     mail.inquiries.map(async (item) => ({
       ...item,
@@ -33,22 +44,8 @@ export default async function MailPage({
   const prepared = mail.sent.find((item) => item.id === params.list);
   const draft = selected
     ? {
-        subject: fillLetter(letters.customer.subject, {
-          imie: selected.name,
-          telefon: selected.phone,
-          email: selected.email,
-          miejscowosc: selected.city,
-          usluga: serviceTitle(selected.service),
-          wiadomosc: selected.message,
-        }),
-        body: fillLetter(letters.customer.body, {
-          imie: selected.name,
-          telefon: selected.phone,
-          email: selected.email,
-          miejscowosc: selected.city,
-          usluga: serviceTitle(selected.service),
-          wiadomosc: selected.message,
-        }),
+        subject: `WoWash — ${serviceTitle(selected.service)}, ${selected.city}`,
+        body: `Dzień dobry ${selected.name},\n\n\nPozdrawiam\nWoWash\n${site.phoneDisplay}`,
       }
     : { subject: "WoWash — wiadomość", body: `Dzień dobry,\n\n\nPozdrawiam\nWoWash\n${site.phoneDisplay}` };
   const serverReady = Boolean(mailFromServer());
@@ -107,7 +104,7 @@ export default async function MailPage({
         </p>
       ) : null}
 
-      <form action={sendClientMail} className="space-y-4 rounded-2xl border border-[#d7e2ee] bg-white p-5">
+      <form key={selected?.id ?? "nowa"} action={sendClientMail} className="space-y-4 rounded-2xl border border-[#d7e2ee] bg-white p-5">
         <h2 className="text-xl">{selected ? `Odpowiedź dla ${selected.name}` : "Nowa wiadomość"}</h2>
         {selected ? <input type="hidden" name="inquiryId" value={selected.id} /> : null}
         <label className="block text-sm font-semibold" htmlFor="to">
@@ -188,20 +185,9 @@ export default async function MailPage({
                       Odpowiedz
                     </a>
                     {item.status !== "zalatwione" ? (
-                      <form action={markInquiry}>
-                        <input type="hidden" name="id" value={item.id} />
-                        <input type="hidden" name="status" value="zalatwione" />
-                        <button type="submit" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1e3a8a]">
-                          Załatwione
-                        </button>
-                      </form>
+                      <ConfirmSubmit action={markInquiry} id={item.id} label="Załatwione" question="Oznaczyć to zapytanie jako załatwione?" tone="strong" />
                     ) : null}
-                    <form action={removeInquiryAction}>
-                      <input type="hidden" name="id" value={item.id} />
-                      <button type="submit" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#64748b]">
-                        Usuń
-                      </button>
-                    </form>
+                    <ConfirmSubmit action={removeInquiryAction} id={item.id} label="Usuń" question="Usunąć to zapytanie z panelu? Tej operacji nie cofniesz." />
                   </div>
                 </div>
               </li>

@@ -11,9 +11,9 @@ import { clearAdminSession, isAdmin, setAdminSession } from "@/lib/admin-session
 import { deleteMedia, uploadMedia } from "@/lib/cloud-state";
 import { imageContentType, imageExtension, imageKind } from "@/lib/image-bytes";
 import { clientIp, clearMarks, ipHash, blocked, mark } from "@/lib/rate-limit";
-import { changeRealizations, readRealizations } from "@/lib/realizations-store";
+import { changeRealizations, readRealizationsForEdit } from "@/lib/realizations-store";
 import type { PhotoRole, Realization, RealizationPhoto } from "@/lib/realizations";
-import type { Corner } from "@/lib/work-photos";
+import { separateCorners, type Corner } from "@/lib/work-photos";
 import { isServiceId } from "@/lib/services";
 
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -65,7 +65,12 @@ function parseCorner(value: string): Corner | undefined {
   return undefined;
 }
 
-function realizationBack(id: string, query: string) {
+function parseCompare(value: string): RealizationPhoto["compare"] | undefined {
+  if (value === "side" || value === "stack" || value === "quad" || value === "flip") return value;
+  return undefined;
+}
+
+function realizationBack(id: string, query: string): never {
   const path = id ? `/admin/realizacje/${id}` : "/admin/realizacje/nowa";
   redirect(`${path}?${query}`);
 }
@@ -100,7 +105,6 @@ export async function logout() {
 
 export async function saveRealization(formData: FormData) {
   await guard();
-  const items = await readRealizations();
   const requestedId = text(formData, "id", 60);
   const title = text(formData, "title", 120);
   const place = text(formData, "place", 80);
@@ -112,7 +116,10 @@ export async function saveRealization(formData: FormData) {
     realizationBack(requestedId, "blad=pola");
   }
 
-  const id = requestedId || slug(title);
+  const items = await readRealizationsForEdit();
+  if (!items) realizationBack(requestedId, "blad=baza");
+  let id = requestedId || slug(title);
+  if (!requestedId && items.some((item) => item.id === id)) id = `${id}-${randomBytes(2).toString("hex")}`;
   const current = items.find((item) => item.id === id);
   const removed = new Set(
     formData.getAll("frameRemove").filter((value): value is string => typeof value === "string"),
@@ -136,13 +143,16 @@ export async function saveRealization(formData: FormData) {
     if (!known.has(src) || removed.has(src)) continue;
     const role = frameRole[index] ?? "po";
     const compare = frameCompare[index];
-    const przedCorner = role === "razem" ? parseCorner(framePrzed[index] ?? "") : undefined;
-    const poCorner = role === "razem" ? parseCorner(framePo[index] ?? "") : undefined;
+    const rawPrzed = role === "razem" ? parseCorner(framePrzed[index] ?? "") : undefined;
+    const rawPo = role === "razem" ? parseCorner(framePo[index] ?? "") : undefined;
+    const split = rawPrzed && rawPo ? separateCorners(rawPrzed, rawPo) : null;
+    const przedCorner = split?.przed ?? rawPrzed;
+    const poCorner = split?.po ?? rawPo;
     kept.push({
       src,
       alt: frameAlt[index] || title,
       role,
-      compare: role === "razem" && !przedCorner && (compare === "side" || compare === "stack" || compare === "quad" || compare === "flip") ? compare : undefined,
+      compare: role === "razem" ? parseCompare(compare) : undefined,
       przedCorner,
       poCorner,
     });
@@ -167,17 +177,18 @@ export async function saveRealization(formData: FormData) {
     if (!src) realizationBack(id, "blad=plik");
     else {
       const role = newRoles[index] ?? "po";
+      const rawPrzed = role === "razem" ? parseCorner(newPrzed[index] ?? "") : undefined;
+      const rawPo = role === "razem" ? parseCorner(newPo[index] ?? "") : undefined;
+      const split = rawPrzed && rawPo ? separateCorners(rawPrzed, rawPo) : null;
       added.push({
         src,
         alt: newAlts[index] || title,
         role,
-        przedCorner: role === "razem" ? parseCorner(newPrzed[index] ?? "") : undefined,
-        poCorner: role === "razem" ? parseCorner(newPo[index] ?? "") : undefined,
+        przedCorner: split?.przed ?? rawPrzed,
+        poCorner: split?.po ?? rawPo,
       });
     }
   }
-  for (const src of removed) void deleteMedia(src);
-
   const frames = [...kept, ...added];
   const [cover, ...gallery] = frames;
   const next: Realization = {
@@ -205,6 +216,9 @@ export async function saveRealization(formData: FormData) {
   } catch {
     realizationBack(id, "blad=dysk");
   }
+  for (const src of removed) {
+    if (!frames.some((frame) => frame.src === src)) void deleteMedia(src);
+  }
   refresh();
   redirect(`/admin/realizacje/${id}?zapis=1`);
 }
@@ -212,7 +226,8 @@ export async function saveRealization(formData: FormData) {
 export async function deleteRealization(formData: FormData) {
   await guard();
   const id = text(formData, "id", 60);
-  const items = await readRealizations();
+  const items = await readRealizationsForEdit();
+  if (!items) redirect("/admin/realizacje?blad=baza");
   const current = items.find((item) => item.id === id);
   try {
     await changeRealizations(

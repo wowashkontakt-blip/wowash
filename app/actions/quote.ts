@@ -70,22 +70,27 @@ export async function submitQuote(
     { key: `quote-mail:${email}`, limit: 3, windowMs: 10 * 60 * 1000 },
     { key: "quote-all", limit: 40, windowMs: 60 * 60 * 1000 },
   ]);
-  if (!allowed || (await recentInquiry(email))) {
+  if (!allowed) {
+    return { ok: false, message: "Za dużo prób. Odczekaj kilka minut i wyślij jeszcze raz." };
+  }
+  if (await recentInquiry(email)) {
     return { ok: true, message: keptNote };
   }
 
   const photos = await filesFrom(formData);
-  const photoNote = photos.saved.length
-    ? ` Zdjęcia (${photos.saved.length}) są przy zapytaniu.`
-    : photos.attached
+  const photoNote = !photos.attached
+    ? ""
+    : photos.saved.length === 0
       ? " Zdjęć nie udało się zapisać — dopisz je w odpowiedzi na mail."
-      : "";
+      : photos.failed > 0
+        ? ` Część zdjęć nie weszła (${photos.failed}). Dopisz je w odpowiedzi na mail.`
+        : "";
 
   try {
     await addInquiry(parsed.data, photos.saved);
   } catch {
     return {
-      ok: true,
+      ok: false,
       message: "Nie zapisaliśmy zapytania na serwerze. Możesz wysłać treść mailem. Zdjęć w tej treści nie ma.",
       mailto: quoteMailto(parsed.data),
     };
@@ -102,13 +107,13 @@ export async function submitQuote(
   const letters = await readLetters();
   const customerBody = `${fillLetter(letters.customer.body, fields)}${
     photos.saved.length ? "\n\nZdjęcia powierzchni doszły razem z zapytaniem." : ""
-  }`;
+  }${photos.failed ? "\n\nCzęści zdjęć nie udało się dołączyć." : ""}`;
   const links = (
     await Promise.all(photos.saved.map((photo) => quotePhotoHref(photo.name, 60 * 60 * 24 * 7)))
   ).filter((link): link is string => Boolean(link && link.startsWith("http")));
   const ownerBody = `${fillLetter(letters.owner.body, fields)}${
     links.length ? `\n\nZdjęcia:\n${links.join("\n")}` : photos.saved.length ? "\n\nZdjęcia są w panelu." : ""
-  }`;
+  }${photos.failed ? `\n\nNie weszło zdjęć: ${photos.failed}.` : ""}`;
   const [customer, owner] = await Promise.all([
     deliverEmail({
       to: parsed.data.email,
@@ -127,7 +132,7 @@ export async function submitQuote(
   ]);
 
   if (owner.ok && customer.ok) {
-    return { ok: true, message: photos.attached && !photos.saved.length ? `${savedNote}${photoNote}` : savedNote };
+    return { ok: true, message: `${savedNote}${photoNote}` };
   }
   if (owner.ok) return { ok: true, message: `${ownerOnlyNote}${photoNote}` };
   return {

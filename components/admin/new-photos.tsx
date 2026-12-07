@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import type { PhotoRole } from "@/lib/realizations";
-import type { Corner } from "@/lib/work-photos";
+import { separateCorners, type Corner } from "@/lib/work-photos";
 
 const roles: Array<[PhotoRole, string]> = [
   ["przed", "Przed"],
@@ -89,7 +89,11 @@ export function NewPhotos({ inputId }: { inputId: string }) {
                       value={item.przed}
                       onChange={(event) =>
                         setItems((current) =>
-                          current.map((row, rowIndex) => (rowIndex === index ? { ...row, przed: event.target.value as Corner } : row)),
+                          current.map((row, rowIndex) => {
+                            if (rowIndex !== index) return row;
+                            const przed = event.target.value as Corner;
+                            return { ...row, ...separateCorners(przed, przed === row.po ? przed : row.po) };
+                          }),
                         )
                       }
                       className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e2ee] bg-white px-3 text-sm"
@@ -107,7 +111,12 @@ export function NewPhotos({ inputId }: { inputId: string }) {
                       value={item.po}
                       onChange={(event) =>
                         setItems((current) =>
-                          current.map((row, rowIndex) => (rowIndex === index ? { ...row, po: event.target.value as Corner } : row)),
+                          current.map((row, rowIndex) => {
+                            if (rowIndex !== index) return row;
+                            const po = event.target.value as Corner;
+                            if (po !== row.przed) return { ...row, po };
+                            return { ...row, przed: separateCorners(po, po).po, po };
+                          }),
                         )
                       }
                       className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e2ee] bg-white px-3 text-sm"

@@ -44,8 +44,15 @@ async function compressPhoto(file: File) {
   if (!context) throw new Error("zdjecie");
   context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.72));
+  let quality = 0.72;
+  let blob: Blob | null = null;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (blob && blob.size <= 1_400_000) break;
+    quality -= 0.15;
+  }
   if (!blob) throw new Error("zdjecie");
+  if (blob.size > 1_400_000) throw new Error("duze");
   return new File([blob], "zdjecie.jpg", { type: "image/jpeg" });
 }
 
@@ -95,8 +102,12 @@ export function QuoteForm({
     data.delete("photos");
     try {
       for (const file of files) data.append("photos", await compressPhoto(file));
-    } catch {
-      setFileError("Tego zdjęcia nie dało się odczytać. Zapisz je jako JPG.");
+    } catch (error) {
+      setFileError(
+        error instanceof Error && error.message === "duze"
+          ? "Po zmniejszeniu zdjęcie dalej jest za duże. Wybierz inne."
+          : "Tego zdjęcia nie dało się odczytać. Zapisz je jako JPG.",
+      );
       setPreparing(false);
       return;
     }
@@ -123,7 +134,7 @@ export function QuoteForm({
       )}
     >
       <p className="font-semibold">{state.message}</p>
-      {state.ok && state.mailto ? (
+      {state.mailto ? (
         <>
           <p className="mt-2 text-sm text-muted">
             Serwer nie wysłał tej wiadomości. Otwórz e-mail, jeśli chcesz ją nadać. Zdjęć w tej
@@ -152,7 +163,7 @@ export function QuoteForm({
       <div>
         <h3 className="text-xl font-semibold">Dane do wyceny</h3>
         <p className="mt-2 text-sm text-muted">
-          Po wysłaniu dostaniesz potwierdzenie na e-mail. Odpowiemy w czasie 24 h.
+          Odpowiemy w czasie 24 h. Jeśli mail z potwierdzeniem nie dojdzie, i tak mamy zapytanie.
         </p>
       </div>
       <input

@@ -3,13 +3,29 @@ import { DeleteRealization } from "@/components/admin/delete-realization";
 import { NewPhotos } from "@/components/admin/new-photos";
 import { PhotoList } from "@/components/admin/photo-list";
 import type { Realization, RealizationPhoto } from "@/lib/realizations";
-import { services } from "@/lib/services";
+import { services as serviceSeed } from "@/lib/services";
 
 const fieldClass = "mt-1 min-h-11 w-full rounded-xl border border-[#d7e2ee] bg-white px-3 text-base";
 
-export function RealizationForm({ item }: { item?: Realization }) {
+export function RealizationForm({
+  item,
+  services = serviceSeed,
+}: {
+  item?: Realization;
+  services?: readonly { id: string; title: string }[];
+}) {
   const frames: RealizationPhoto[] = item?.image
-    ? [{ src: item.image, alt: item.imageAlt, role: item.imageRole || "razem", compare: item.imageCompare }, ...item.gallery]
+    ? [
+        {
+          src: item.image,
+          alt: item.imageAlt,
+          role: item.imageRole || "razem",
+          compare: item.imageCompare,
+          przedCorner: item.imagePrzedCorner,
+          poCorner: item.imagePoCorner,
+        },
+        ...item.gallery,
+      ]
     : [];
   const prefix = item?.id ?? "nowa";
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readCloud, writeCloud } from "@/lib/cloud-state";
+import { isMediaUrl, loadCloud, writeCloud } from "@/lib/cloud-state";
 
 export type HeroSlide = {
   src: string;
@@ -51,7 +51,7 @@ export const defaultHeroSlides: HeroSlide[] = [
 function slide(value: unknown): HeroSlide | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Partial<HeroSlide>;
-  if (typeof row.src !== "string" || !row.src.startsWith("/")) return null;
+  if (typeof row.src !== "string" || !(row.src.startsWith("/") || isMediaUrl(row.src))) return null;
   return {
     src: row.src,
     alt: typeof row.alt === "string" ? row.alt.slice(0, 180) : "",
@@ -61,11 +61,29 @@ function slide(value: unknown): HeroSlide | null {
   };
 }
 
-export async function readHeroSlides(): Promise<HeroSlide[]> {
-  const stored = await readCloud<unknown>("hero");
-  if (!Array.isArray(stored)) return defaultHeroSlides;
-  const items = stored.map(slide).filter((item): item is HeroSlide => item !== null);
+export function heroSlidesFrom(value: unknown): HeroSlide[] | null {
+  if (value == null) return defaultHeroSlides;
+  if (!Array.isArray(value)) return null;
+  const items = value.map(slide).filter((item): item is HeroSlide => item !== null);
   return items.length ? items.slice(0, 8) : defaultHeroSlides;
+}
+
+export async function readHeroSlides(): Promise<HeroSlide[]> {
+  const stored = await loadCloud<unknown>("hero");
+  if (!stored.ok) return defaultHeroSlides;
+  return heroSlidesFrom(stored.value) ?? defaultHeroSlides;
+}
+
+/** Null means the database did not answer, so the editor must stay closed. */
+export async function readHeroForEdit(): Promise<HeroSlide[] | null> {
+  const stored = await loadCloud<unknown>("hero");
+  if (!stored.ok) return null;
+  return heroSlidesFrom(stored.value);
+}
+
+export async function heroStoreOpen(): Promise<boolean> {
+  const stored = await loadCloud("hero");
+  return stored.ok;
 }
 
 export async function writeHeroSlides(slides: HeroSlide[]) {

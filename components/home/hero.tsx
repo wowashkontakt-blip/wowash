@@ -41,7 +41,7 @@ export async function Hero() {
             <p className="text-base leading-7 text-muted max-[380px]:text-sm max-[380px]:leading-6">{content.about}</p>
             <p className="mt-2 text-base font-semibold text-[#071428] max-[380px]:text-sm">{content.reach}</p>
             <a
-              href="#kontakt"
+              href="#formularz"
               className="cta-solid btn-glow mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full px-5 font-semibold text-white lg:w-auto"
             >
               Poproś o wycenę

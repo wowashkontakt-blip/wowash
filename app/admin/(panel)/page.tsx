@@ -3,26 +3,26 @@ import { Eye, Images, Mail, MousePointerClick } from "lucide-react";
 
 import { countNewInquiries, readMail } from "@/lib/inquiries-store";
 import { plDate } from "@/lib/pl-date";
-import { readRealizations } from "@/lib/realizations-store";
+import { readRealizationsForEdit } from "@/lib/realizations-store";
 import { serviceTitle } from "@/lib/services";
 import { readTraffic, trafficDayKey, viewsOn } from "@/lib/traffic-store";
 
 export default async function AdminHomePage() {
   const [traffic, items, mail, fresh] = await Promise.all([
     readTraffic(),
-    readRealizations(),
+    readRealizationsForEdit(),
     readMail(),
     countNewInquiries(),
   ]);
-  const today = traffic.days[trafficDayKey()] ?? 0;
-  const week = viewsOn(traffic.days, 7).reduce((sum, day) => sum + day.value, 0);
-  const latest = mail.inquiries.slice(0, 4);
+  const today = traffic.ok ? traffic.data.days[trafficDayKey()] ?? 0 : null;
+  const week = traffic.ok ? viewsOn(traffic.data.days, 7).reduce((sum, day) => sum + day.value, 0) : null;
+  const latest = mail.ok ? mail.data.inquiries.slice(0, 4) : null;
 
   const stats = [
-    { label: "Odsłony dziś", value: String(today), hint: "Wejścia na stronę", icon: Eye },
-    { label: "Ostatnie 7 dni", value: String(week), hint: `${traffic.total} łącznie`, icon: MousePointerClick },
-    { label: "Realizacje", value: String(items.length), hint: "Karty na stronie", icon: Images },
-    { label: "Nowe zapytania", value: String(fresh), hint: "Jeszcze bez odpowiedzi", icon: Mail },
+    { label: "Odsłony dziś", value: today === null ? "—" : String(today), hint: traffic.ok ? "Wejścia na stronę" : "Baza nie odpowiedziała", icon: Eye },
+    { label: "Ostatnie 7 dni", value: week === null ? "—" : String(week), hint: traffic.ok ? `${traffic.data.total} łącznie` : "Baza nie odpowiedziała", icon: MousePointerClick },
+    { label: "Realizacje", value: items ? String(items.length) : "—", hint: items ? "Karty na stronie" : "Baza nie odpowiedziała", icon: Images },
+    { label: "Nowe zapytania", value: mail.ok ? String(fresh) : "—", hint: mail.ok ? "Jeszcze bez odpowiedzi" : "Baza nie odpowiedziała", icon: Mail },
   ];
 
   return (
@@ -59,7 +59,9 @@ export default async function AdminHomePage() {
               Poczta
             </Link>
           </div>
-          {latest.length === 0 ? (
+          {latest === null ? (
+            <p className="mt-4 text-sm text-red-800">Baza nie odpowiedziała. Zapytań teraz nie widać.</p>
+          ) : latest.length === 0 ? (
             <p className="mt-4 text-sm text-[#3d4f66]">Jeszcze nikt nie wysłał formularza z tej strony.</p>
           ) : (
             <ul className="mt-4 divide-y divide-[#e6eef6]">
@@ -84,19 +86,23 @@ export default async function AdminHomePage() {
               Dodaj
             </Link>
           </div>
-          <ul className="mt-4 divide-y divide-[#e6eef6]">
-            {items.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{item.title}</p>
-                  <p className="text-sm text-[#3d4f66]">{item.place || "Bez miejscowości"}</p>
-                </div>
-                <Link href={`/admin/realizacje/${item.id}`} className="shrink-0 text-sm font-semibold text-[#1e3a8a]">
-                  Edytuj
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {items ? (
+            <ul className="mt-4 divide-y divide-[#e6eef6]">
+              {items.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{item.title}</p>
+                    <p className="text-sm text-[#3d4f66]">{item.place || "Bez miejscowości"}</p>
+                  </div>
+                  <Link href={`/admin/realizacje/${item.id}`} className="shrink-0 text-sm font-semibold text-[#1e3a8a]">
+                    Edytuj
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-red-800">Baza nie odpowiedziała. Galerii teraz nie edytuj.</p>
+          )}
         </section>
       </div>
     </div>

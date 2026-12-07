@@ -4,7 +4,7 @@ import { randomBytes } from "crypto";
 import { readFile } from "fs/promises";
 import path from "path";
 
-import { mergeJson, readCloud } from "@/lib/cloud-state";
+import { cloudConfigured, loadCloud, mergeJson } from "@/lib/cloud-state";
 import { quotePhotoName, type QuotePhoto } from "@/lib/quote-photos";
 import { isServiceId, type ServiceId } from "@/lib/services";
 import type { QuoteValues } from "@/lib/validations/quote";
@@ -70,27 +70,17 @@ function pack(data: MailFile): MailFile {
   return { inquiries: data.inquiries.slice(0, 200), sent: data.sent.slice(0, 100) };
 }
 
-async function readFileSafe(): Promise<MailFile> {
-  const cloud = await readCloud<Partial<MailFile>>("poczta");
-  if (cloud) {
-    return pack({
-      inquiries: Array.isArray(cloud.inquiries)
-        ? cloud.inquiries.map(inquiry).filter((item): item is Inquiry => item !== null)
-        : [],
-      sent: Array.isArray(cloud.sent) ? cloud.sent.filter((item) => item && typeof item === "object") : [],
-    });
+export async function readMail(): Promise<{ ok: true; data: MailFile } | { ok: false }> {
+  if (cloudConfigured()) {
+    const cloud = await loadCloud<Partial<MailFile>>("poczta");
+    if (!cloud.ok) return { ok: false };
+    return { ok: true, data: normalizeMail(cloud.value) };
   }
   try {
     const raw = await readFile(filePath, "utf8");
-    const parsed = JSON.parse(raw) as Partial<MailFile>;
-    return pack({
-      inquiries: Array.isArray(parsed.inquiries)
-        ? parsed.inquiries.map(inquiry).filter((item): item is Inquiry => item !== null)
-        : [],
-      sent: Array.isArray(parsed.sent) ? parsed.sent.filter((item) => item && typeof item === "object") : [],
-    });
+    return { ok: true, data: normalizeMail(JSON.parse(raw) as Partial<MailFile>) };
   } catch {
-    return empty();
+    return { ok: true, data: empty() };
   }
 }
 
@@ -113,19 +103,17 @@ function normalizeMail(data: Partial<MailFile> | null): MailFile {
   });
 }
 
-export async function readMail() {
-  return readFileSafe();
-}
-
 export async function countNewInquiries() {
-  const data = await readFileSafe();
-  return data.inquiries.filter((item) => item.status === "nowe").length;
+  const mail = await readMail();
+  if (!mail.ok) return 0;
+  return mail.data.inquiries.filter((item) => item.status === "nowe").length;
 }
 
 export async function recentInquiry(email: string) {
-  const data = await readFileSafe();
+  const mail = await readMail();
+  if (!mail.ok) return false;
   const cutoff = Date.now() - 10 * 60 * 1000;
-  return data.inquiries.some(
+  return mail.data.inquiries.some(
     (item) => item.email.toLowerCase() === email.toLowerCase() && Date.parse(item.createdAt) > cutoff,
   );
 }

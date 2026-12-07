@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { readRealizations } from "@/lib/realizations-store";
+import { readRealizationsForEdit } from "@/lib/realizations-store";
 import { serviceTitle, isServiceId } from "@/lib/services";
 
 function photoLabel(count: number) {
@@ -14,6 +14,7 @@ function photoLabel(count: number) {
 const notes: Record<string, string> = {
   zapis: "Zapisane. Po odświeżeniu widać to na stronie głównej.",
   dysk: "Nie udało się zapisać pliku na dysku.",
+  baza: "Baza nie odpowiedziała. Nic nie zmieniłem, żeby nie wgrać starej galerii.",
 };
 
 export default async function RealizationsPage({
@@ -22,7 +23,7 @@ export default async function RealizationsPage({
   searchParams: Promise<{ zapis?: string; blad?: string }>;
 }) {
   const params = await searchParams;
-  const items = await readRealizations();
+  const items = await readRealizationsForEdit();
   const note = params.zapis ? notes.zapis : params.blad ? notes[params.blad] ?? "" : "";
 
   return (
@@ -44,13 +45,26 @@ export default async function RealizationsPage({
       </div>
 
       {note ? (
-        <p role="status" className="rounded-2xl border border-[#d7e2ee] bg-white px-4 py-3 text-sm font-medium">
+        <p
+          role={params.blad ? "alert" : "status"}
+          className={
+            params.blad
+              ? "rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm font-medium text-red-800"
+              : "rounded-2xl border border-[#d7e2ee] bg-white px-4 py-3 text-sm font-medium"
+          }
+        >
           {note}
         </p>
       ) : null}
 
+      {items ? null : (
+        <p role="alert" className="rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">
+          Baza nie odpowiedziała. Listy nie pokazuję, żeby nie edytować starej galerii.
+        </p>
+      )}
+
       <ul className="grid gap-4 sm:grid-cols-2">
-        {[...items].reverse().map((item) => (
+        {[...(items ?? [])].reverse().map((item) => (
           <li key={item.id} className="overflow-hidden rounded-2xl border border-[#d7e2ee] bg-white">
             {item.image ? (
               <img src={item.image} alt="" className="aspect-[16/10] w-full object-cover" />
