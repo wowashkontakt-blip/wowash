@@ -33,7 +33,6 @@ export async function generateMetadata(): Promise<Metadata> {
   },
   description,
   applicationName: site.publicName,
-  appleWebApp: { capable: true, title: "WoWash", statusBarStyle: "default" },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",

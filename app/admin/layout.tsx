@@ -1,5 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+
+import { AdminPwa } from "@/components/admin/admin-pwa";
 
 export const metadata: Metadata = {
   title: "Panel WoWash",
@@ -16,6 +18,15 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#071428",
+};
+
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <div className="min-h-screen bg-surface">{children}</div>;
+  return (
+    <div className="min-h-screen bg-surface">
+      <AdminPwa />
+      {children}
+    </div>
+  );
 }
