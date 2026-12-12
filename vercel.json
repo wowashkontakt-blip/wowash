@@ -1,0 +1,12 @@
+{
+  "functions": {
+    "app/api/track/route.ts": {
+      "maxDuration": 10,
+      "memory": 256
+    },
+    "app/api/quote-photo/[name]/route.ts": {
+      "maxDuration": 10,
+      "memory": 256
+    }
+  }
+}

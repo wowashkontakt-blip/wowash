@@ -1,8 +1,11 @@
 import { createHash } from "crypto";
 
+import { TRACK_LIMITS } from "@/lib/limits";
+import { remember } from "@/lib/rate-limit";
 import { recordPageView } from "@/lib/traffic-store";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 10;
 
 function cleanPath(value: unknown) {
   if (typeof value !== "string") return null;
@@ -44,8 +47,16 @@ export async function POST(request: Request) {
   const now = Date.now();
   if (recent.size > 500) recent.clear();
   if ((recent.get(visitor) ?? 0) > now - 30_000) return new Response(null, { status: 204 });
-  recent.set(visitor, now);
 
+  // In-memory caps protect Supabase/Vercel when many tabs hit /api/track.
+  if (!remember(`track-ip:${visitor}`, TRACK_LIMITS.ip.limit, TRACK_LIMITS.ip.windowMs)) {
+    return new Response(null, { status: 204 });
+  }
+  if (!remember("track-all", TRACK_LIMITS.all.limit, TRACK_LIMITS.all.windowMs)) {
+    return new Response(null, { status: 204 });
+  }
+
+  recent.set(visitor, now);
   await recordPageView(viewPath, visitor);
   return new Response(null, { status: 204 });
 }

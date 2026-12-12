@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 
 import { faqJsonLd, jsonLd, localBusinessJsonLd, getSiteUrl } from "@/lib/seo";
-import { withTownList } from "@/lib/faq";
 import { readContent } from "@/lib/site-content";
 import { site } from "@/lib/site";
 
@@ -91,16 +90,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: jsonLd(
-              faqJsonLd(
-                content.faq.map((item) => ({
-                  ...item,
-                  answer: withTownList(
-                    item.answer,
-                    item.id,
-                    content.towns.map((town) => town.name),
-                  ),
-                })),
-              ),
+              faqJsonLd(content.faq),
             ),
           }}
         />

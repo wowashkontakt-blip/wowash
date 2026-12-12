@@ -47,8 +47,8 @@ export function NewPhotos({ inputId }: { inputId: string }) {
           }
         />
         <span className="mt-1 block text-sm font-normal text-[#3d4f66]">
-          Kilka plików naraz. Przy każdym ustaw, czy to przed, po, czy oba stany na jednym zdjęciu. Najwyżej 8 zdjęć
-          razem, do 8 MB każdy.
+          Najwyżej 3 nowe pliki na jeden zapis (serwer Vercel). Przy każdym ustaw przed / po. Na karcie łącznie do 8
+          zdjęć — każde po zmniejszeniu ok. 1,2 MB.
         </span>
       </label>
       {items.length > 0 ? (

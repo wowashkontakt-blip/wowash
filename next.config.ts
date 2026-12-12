@@ -29,7 +29,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      bodySizeLimit: "8mb",
+      // Stay under Vercel’s ~4.5 MB serverless body limit.
+      bodySizeLimit: "3.5mb",
     },
   },
   async headers() {

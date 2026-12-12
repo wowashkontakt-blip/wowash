@@ -32,28 +32,8 @@ export function QuoteFormForQuery({
 }
 
 async function compressPhoto(file: File) {
-  const bitmap = await createImageBitmap(file);
-  const maxEdge = 1600;
-  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("zdjecie");
-  context.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  let quality = 0.72;
-  let blob: Blob | null = null;
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-    if (blob && blob.size <= 1_400_000) break;
-    quality -= 0.15;
-  }
-  if (!blob) throw new Error("zdjecie");
-  if (blob.size > 1_400_000) throw new Error("duze");
-  return new File([blob], "zdjecie.jpg", { type: "image/jpeg" });
+  const { compressImage } = await import("@/lib/compress-image");
+  return compressImage(file);
 }
 
 export function QuoteForm({
@@ -263,7 +243,7 @@ export function QuoteForm({
           {fileNames.length > 0 ? "Zmień zdjęcia" : "Dodaj zdjęcia"}
         </button>
         <p id={photosHintId} className="mt-1 text-sm text-muted">
-          JPG, PNG lub WEBP, najwyżej 8 plików, do 8 MB każdy. Przed wysłaniem zmniejszamy je w przeglądarce.
+          JPG, PNG lub WEBP, najwyżej 3 pliki. Przed wysłaniem zmniejszamy je w przeglądarce (ok. 1,2 MB).
         </p>
         {fileNames.length > 0 ? (
           <ul className="mt-2 space-y-1 text-sm text-muted">

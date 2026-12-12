@@ -4,10 +4,13 @@ import { addInquiry, recentInquiry } from "@/lib/inquiries-store";
 import { fillLetter, letterHtml, readLetters } from "@/lib/letters";
 import { deliverEmail } from "@/lib/mail";
 import { saveQuotePhoto, quotePhotoHref, type QuotePhoto } from "@/lib/quote-photos";
+import { IMAGE_BYTES_MAX, QUOTE_LIMITS, QUOTE_PHOTOS_MAX, uploadsWithinBudget } from "@/lib/limits";
 import { clientIp, guardLimits, ipHash } from "@/lib/rate-limit";
 import { serviceTitle } from "@/lib/services";
 import { site } from "@/lib/site";
 import { quoteMailto, quoteSchema, type QuoteValues } from "@/lib/validations/quote";
+
+export const maxDuration = 30;
 
 export type QuoteActionState = {
   ok: boolean;
@@ -28,14 +31,28 @@ function oneLine(value: string) {
 async function filesFrom(formData: FormData) {
   const saved: QuotePhoto[] = [];
   let failed = 0;
-  const files = formData.getAll("photos").filter((value): value is File => value instanceof File && value.size > 0);
-  for (const file of files.slice(0, 8)) {
+  const files = formData
+    .getAll("photos")
+    .filter((value): value is File => value instanceof File && value.size > 0)
+    .slice(0, QUOTE_PHOTOS_MAX);
+  if (!uploadsWithinBudget(files, QUOTE_PHOTOS_MAX)) {
+    return { saved, failed: files.length, attached: files.length > 0, rejected: true as const };
+  }
+  for (const file of files) {
+    if (file.size > IMAGE_BYTES_MAX) {
+      failed += 1;
+      continue;
+    }
     const bytes = Buffer.from(await file.arrayBuffer());
+    if (bytes.length > IMAGE_BYTES_MAX) {
+      failed += 1;
+      continue;
+    }
     const photo = await saveQuotePhoto(bytes);
     if (photo) saved.push(photo);
     else failed += 1;
   }
-  return { saved, failed, attached: files.length > 0 };
+  return { saved, failed, attached: files.length > 0, rejected: false as const };
 }
 
 export async function submitQuote(
@@ -66,9 +83,9 @@ export async function submitQuote(
   const email = parsed.data.email.toLowerCase();
   const hash = ipHash(await clientIp());
   const allowed = await guardLimits([
-    { key: `quote-ip:${hash}`, limit: 5, windowMs: 10 * 60 * 1000 },
-    { key: `quote-mail:${email}`, limit: 3, windowMs: 10 * 60 * 1000 },
-    { key: "quote-all", limit: 40, windowMs: 60 * 60 * 1000 },
+    { key: `quote-ip:${hash}`, limit: QUOTE_LIMITS.ip.limit, windowMs: QUOTE_LIMITS.ip.windowMs },
+    { key: `quote-mail:${email}`, limit: QUOTE_LIMITS.mail.limit, windowMs: QUOTE_LIMITS.mail.windowMs },
+    { key: "quote-all", limit: QUOTE_LIMITS.all.limit, windowMs: QUOTE_LIMITS.all.windowMs },
   ]);
   if (!allowed) {
     return { ok: false, message: "Za dużo prób. Odczekaj kilka minut i wyślij jeszcze raz." };
@@ -78,6 +95,12 @@ export async function submitQuote(
   }
 
   const photos = await filesFrom(formData);
+  if (photos.rejected) {
+    return {
+      ok: false,
+      message: "Zdjęcia są za duże albo jest ich za dużo. Dodaj najwyżej 3, każde po zmniejszeniu do ok. 1,2 MB.",
+    };
+  }
   const photoNote = !photos.attached
     ? ""
     : photos.saved.length === 0

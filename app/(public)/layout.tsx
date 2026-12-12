@@ -9,9 +9,11 @@ import { PwaRegister } from "@/components/pwa/register";
 import { navFromOrder } from "@/lib/content-types";
 import { readContent } from "@/lib/site-content";
 
+export const maxDuration = 30;
+
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const content = await readContent();
-  const links = navFromOrder(content.sectionOrder);
+  const links = navFromOrder(content.sectionOrder, content.hiddenSections);
   return (
     <>
       <a href="#tresc" className="skip-link">

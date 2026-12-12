@@ -119,6 +119,8 @@ export async function writeCloud(name: string, value: unknown) {
 export async function uploadMedia(name: string, bytes: Buffer, contentType: string) {
   const remote = config();
   if (!remote) return null;
+  // Soft cap aligned with Vercel body / memory budgets (see lib/limits.ts).
+  if (bytes.length > 1_200_000) return null;
   await ensureBuckets();
   const response = await fetch(`${remote.url}/storage/v1/object/${mediaBucket}/${name}`, {
     method: "POST",

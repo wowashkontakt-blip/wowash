@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 import { saveLetters } from "@/app/actions/letters";
+import { AdminSaveBar } from "@/components/admin/admin-save-bar";
 
 type Letters = {
   customer: { subject: string; body: string };
@@ -50,13 +51,16 @@ function Tile({
 
 export function LettersForm({ initial }: { initial: Letters }) {
   const [letters, setLetters] = useState(initial);
+  const lettersRef = useRef(letters);
+  lettersRef.current = letters;
   const [message, setMessage] = useState("");
   const [ok, setOk] = useState(false);
+  const [status, setStatus] = useState("");
   const [pending, start] = useTransition();
   const router = useRouter();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-28">
       <div className="grid gap-4 xl:grid-cols-2">
         <Tile
           title="Do klienta"
@@ -71,29 +75,24 @@ export function LettersForm({ initial }: { initial: Letters }) {
           onChange={(owner) => setLetters({ ...letters, owner })}
         />
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <button
-          type="button"
-          disabled={pending}
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-gradient-to-r from-[#4C1D95] to-[#2563EB] px-6 text-sm font-semibold text-white disabled:opacity-60"
-          onClick={() => {
-            setMessage("");
-            start(async () => {
-              const result = await saveLetters(letters);
-              setOk(result.ok);
-              setMessage(result.message);
-              if (result.ok) router.refresh();
-            });
-          }}
-        >
-          {pending ? "Zapisuję…" : "Zapisz odpowiedzi"}
-        </button>
-        {message ? (
-          <p role={ok ? "status" : "alert"} className={ok ? "text-sm font-medium text-[#166534]" : "text-sm font-medium text-red-800"}>
-            {message}
-          </p>
-        ) : null}
-      </div>
+      <AdminSaveBar
+        label="Zapisz odpowiedzi"
+        pending={pending}
+        status={status}
+        message={message}
+        ok={ok}
+        onSave={() => {
+          setMessage("");
+          start(async () => {
+            setStatus("Zapisuję odpowiedzi…");
+            const result = await saveLetters(lettersRef.current);
+            setOk(result.ok);
+            setMessage(result.message);
+            setStatus("");
+            if (result.ok) router.refresh();
+          });
+        }}
+      />
     </div>
   );
 }

@@ -6,15 +6,25 @@ import path from "path";
 import { revalidatePath } from "next/cache";
 
 import { isAdmin } from "@/lib/admin-session";
+import { adminWriteBusy, allowAdminWrite } from "@/lib/admin-write-guard";
 import { loadCloud, uploadMedia } from "@/lib/cloud-state";
 import { heroSlidesFrom, writeHeroSlides, type HeroSlide } from "@/lib/hero-store";
 import { imageContentType, imageExtension, imageKind } from "@/lib/image-bytes";
+import {
+  HERO_SLIDES_MAX,
+  IMAGE_BYTES_MAX,
+  NEW_UPLOADS_MAX,
+  imageFilesFrom,
+  uploadsWithinBudget,
+} from "@/lib/limits";
 import { reviewsStoreOpen, writeStoredReviews, type StoredReview } from "@/lib/reviews-store";
 
 async function saveUpload(file: File): Promise<string | null> {
+  if (file.size <= 0 || file.size > IMAGE_BYTES_MAX) return null;
   const bytes = Buffer.from(await file.arrayBuffer());
+  if (bytes.length > IMAGE_BYTES_MAX) return null;
   const kind = imageKind(bytes);
-  if (!kind || file.size > 8 * 1024 * 1024) return null;
+  if (!kind) return null;
   const name = `hero-${randomBytes(4).toString("hex")}${imageExtension(kind)}`;
   const remote = await uploadMedia(name, bytes, imageContentType(kind));
   if (remote) return remote;
@@ -25,12 +35,9 @@ async function saveUpload(file: File): Promise<string | null> {
   return `/realizacje/${name}`;
 }
 
-function field(formData: FormData, key: string, max: number) {
-  return String(formData.get(key) ?? "").trim().slice(0, max);
-}
-
 export async function saveHero(formData: FormData) {
   if (!(await isAdmin())) return { ok: false as const, message: "Zaloguj się ponownie." };
+  if (!(await allowAdminWrite())) return { ok: false as const, message: adminWriteBusy };
   const stored = await loadCloud<unknown>("hero");
   if (!stored.ok) {
     return { ok: false as const, message: "Baza nie odpowiedziała. Nie zapisałem nagłówka, żeby nie wgrać starej wersji." };
@@ -58,15 +65,18 @@ export async function saveHero(formData: FormData) {
     });
   });
 
-  const uploads = formData.getAll("photos").filter((value): value is File => value instanceof File && value.size > 0);
+  const uploads = imageFilesFrom(formData).slice(0, NEW_UPLOADS_MAX);
+  if (!uploadsWithinBudget(uploads) || uploads.some((file) => !file.type.startsWith("image/"))) {
+    return { ok: false as const, message: "Zdjęcia są za duże albo jest ich za dużo naraz. Zmniejsz pliki i dodaj najwyżej 3 na raz." };
+  }
   const newPlaces = formData.getAll("placeNew").map((value) => String(value).trim().slice(0, 80));
   const newCaptions = formData.getAll("captionNew").map((value) => String(value).trim().slice(0, 80));
   const newAlts = formData.getAll("altNew").map((value) => String(value).trim().slice(0, 180));
   const newCompare = new Set(formData.getAll("compareNew").map(String));
   for (const [index, file] of uploads.entries()) {
-    if (slides.length >= 8) break;
+    if (slides.length >= HERO_SLIDES_MAX) break;
     const src = await saveUpload(file);
-    if (!src) return { ok: false as const, message: "Jedno ze zdjęć nie jest obrazem albo jest za duże." };
+    if (!src) return { ok: false as const, message: "Jedno ze zdjęć nie jest obrazem albo jest za duże (max ok. 1,2 MB po zmniejszeniu)." };
     slides.push({
       src,
       alt: newAlts[index] || "Zdjęcie w nagłówku WoWash",
@@ -86,6 +96,7 @@ export async function saveHero(formData: FormData) {
 
 export async function saveReviews(items: StoredReview[]) {
   if (!(await isAdmin())) return { ok: false as const, message: "Zaloguj się ponownie." };
+  if (!(await allowAdminWrite())) return { ok: false as const, message: adminWriteBusy };
   if (!(await reviewsStoreOpen())) {
     return { ok: false as const, message: "Baza nie odpowiedziała. Nie zapisałem opinii, żeby nie wgrać starej listy." };
   }

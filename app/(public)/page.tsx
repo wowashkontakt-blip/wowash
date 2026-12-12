@@ -29,11 +29,13 @@ export default async function HomePage() {
     contact: <ContactSection />,
   };
 
+  const hidden = new Set(content.hiddenSections);
   return (
     <>
-      {content.sectionOrder.map((id) => (
-        <Fragment key={id}>{blocks[id]}</Fragment>
-      ))}
+      {content.sectionOrder.map((id) => {
+        if (hidden.has(id)) return null;
+        return <Fragment key={id}>{blocks[id]}</Fragment>;
+      })}
     </>
   );
 }

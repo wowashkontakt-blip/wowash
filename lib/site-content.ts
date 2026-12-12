@@ -4,8 +4,16 @@ import { unstable_cache } from "next/cache";
 
 import { lookupPlace, ringsFor, type Ring } from "@/lib/area-boundaries";
 import { loadCloud, writeCloud } from "@/lib/cloud-state";
-import { sectionIds, type MapTown, type SectionId, type SiteContent, type TextPair } from "@/lib/content-types";
+import {
+  sectionIds,
+  type FaqItem,
+  type MapTown,
+  type SectionId,
+  type SiteContent,
+  type TextPair,
+} from "@/lib/content-types";
 import { faq as faqSeed } from "@/lib/faq";
+import { GEOCODE_PER_SAVE_MAX, TOWNS_MAX } from "@/lib/limits";
 import { services as serviceSeed, serviceIds } from "@/lib/services";
 import { quoteSteps, site, why } from "@/lib/site";
 
@@ -17,6 +25,9 @@ export const defaultContent: SiteContent = {
   reach: site.reach,
   area: site.area,
   hours: site.hours,
+  contactStreet: "Michała Oczapowskiego",
+  contactCity: "Konin",
+  contactPostalCode: "62-500",
   towns: [
     { name: "Konin", lat: 52.2559021, lng: 18.2678662 },
     { name: "Stare Miasto", lat: 52.1814386, lng: 18.2153535 },
@@ -34,20 +45,19 @@ export const defaultContent: SiteContent = {
   whyText: why.text,
   whyPoints: why.points.map((point) => ({ title: point.title, text: point.text })),
   quoteSteps: quoteSteps.map((step) => ({ title: step.title, text: step.text })),
-  faq: faqSeed.map((item) => ({ id: item.id, question: item.question, answer: item.answer })),
+  faq: faqSeed.map((item) => ({
+    id: item.id,
+    question: item.question,
+    answer: item.answer,
+  })),
   sectionOrder: [...sectionIds],
+  hiddenSections: [],
 };
 
 function text(value: unknown, fallback: string, max: number) {
   if (typeof value !== "string") return fallback;
   const trimmed = value.trim().slice(0, max);
   return trimmed || fallback;
-}
-
-function withoutBase(value: string) {
-  return value
-    .replace(/Baza znajduje się w Koninie\s*\(62-500\)\.\s*/g, "Dojazd z Konina (62-500). ")
-    .replace(/Baza znajduje się w Koninie\.\s*/g, "Dojazd z Konina (62-500). ");
 }
 
 function storedRings(value: unknown): Ring[] {
@@ -68,17 +78,48 @@ function storedRings(value: unknown): Ring[] {
   return rings;
 }
 
-function pairList(value: unknown, fallback: TextPair[], titleMax: number, textMax: number) {
-  if (!Array.isArray(value)) return fallback;
-  const next = fallback.map((item, index) => {
-    const row = value[index];
-    if (!row || typeof row !== "object") return item;
+function pairList(value: unknown, fallback: TextPair[], titleMax: number, textMax: number, max = 12) {
+  if (!Array.isArray(value) || value.length === 0) return fallback;
+  const next: TextPair[] = [];
+  for (const row of value.slice(0, max)) {
+    if (!row || typeof row !== "object") continue;
     const record = row as { title?: unknown; text?: unknown };
-    return {
-      title: text(record.title, item.title, titleMax),
-      text: text(record.text, item.text, textMax),
-    };
-  });
+    const title = typeof record.title === "string" ? record.title.trim().slice(0, titleMax) : "";
+    const body = typeof record.text === "string" ? record.text.trim().slice(0, textMax) : "";
+    if (!title && !body) continue;
+    next.push({ title, text: body });
+  }
+  return next.length ? next : fallback;
+}
+
+function faqList(value: unknown): FaqItem[] {
+  if (!Array.isArray(value) || value.length === 0) return defaultContent.faq;
+  const next: FaqItem[] = [];
+  const seen = new Set<string>();
+  for (const [index, row] of value.slice(0, 20).entries()) {
+    if (!row || typeof row !== "object") continue;
+    const record = row as { id?: unknown; question?: unknown; answer?: unknown };
+    const rawId = typeof record.id === "string" ? record.id.trim().slice(0, 40) : "";
+    const id = rawId && !seen.has(rawId) ? rawId : `faq-${index + 1}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const question = typeof record.question === "string" ? record.question.trim().slice(0, 160) : "";
+    const answer = typeof record.answer === "string" ? record.answer.trim().slice(0, 800) : "";
+    if (!question && !answer) continue;
+    next.push({ id, question, answer });
+  }
+  return next.length ? next : defaultContent.faq;
+}
+
+function hiddenList(value: unknown, order: readonly SectionId[]): SectionId[] {
+  if (!Array.isArray(value)) return [];
+  const allowed = new Set(order);
+  const next: SectionId[] = [];
+  for (const id of value) {
+    if (typeof id !== "string" || !allowed.has(id as SectionId)) continue;
+    if (id === "hero" || id === "contact") continue;
+    if (!next.includes(id as SectionId)) next.push(id as SectionId);
+  }
   return next;
 }
 
@@ -103,7 +144,7 @@ function towns(value: unknown): MapTown[] {
       return town;
     })
     .filter((item): item is MapTown => item !== null);
-  return withKnownRings(next.length ? next.slice(0, 24) : defaultContent.towns);
+  return withKnownRings(next.length ? next.slice(0, TOWNS_MAX) : defaultContent.towns);
 }
 
 export function normalizeContent(value: unknown): SiteContent {
@@ -118,31 +159,29 @@ export function normalizeContent(value: unknown): SiteContent {
       summary: text(record?.summary, fallback.summary, 500),
     }),
   );
-  const faq = orderedById(
-    row.faq,
-    defaultContent.faq.map((item) => item.id),
-    (id) => defaultContent.faq.find((item) => item.id === id)!,
-    (id, record, fallback) => ({
-      id,
-      question: text(record?.question, fallback.question, 120),
-      answer: withoutBase(text(record?.answer, fallback.answer, 500)),
-    }),
-  );
   const sectionOrder = normalizeOrder(row.sectionOrder);
   return {
     tagline: text(row.tagline, defaultContent.tagline, 160),
     about: text(row.about, defaultContent.about, 600),
     reach: text(row.reach, defaultContent.reach, 80),
-    area: withoutBase(text(row.area, defaultContent.area, 400)),
+    area: text(row.area, defaultContent.area, 400),
     hours: text(row.hours, defaultContent.hours, 80),
+    contactStreet: (() => {
+      if (typeof row.contactStreet !== "string") return defaultContent.contactStreet;
+      const street = row.contactStreet.trim().slice(0, 120);
+      return street || defaultContent.contactStreet;
+    })(),
+    contactCity: text(row.contactCity, defaultContent.contactCity, 80),
+    contactPostalCode: text(row.contactPostalCode, defaultContent.contactPostalCode, 12),
     towns: towns(row.towns),
     services,
     whyTitle: text(row.whyTitle, defaultContent.whyTitle, 80),
     whyText: text(row.whyText, defaultContent.whyText, 800),
     whyPoints: pairList(row.whyPoints, defaultContent.whyPoints, 80, 240),
     quoteSteps: pairList(row.quoteSteps, defaultContent.quoteSteps, 80, 400),
-    faq,
+    faq: faqList(row.faq),
     sectionOrder,
+    hiddenSections: hiddenList(row.hiddenSections, sectionOrder),
   };
 }
 
@@ -180,7 +219,7 @@ const readContentCached = unstable_cache(
     if (!stored.ok) throw new Error("Nie udało się odczytać treści strony.");
     return normalizeContent(stored.value);
   },
-  ["site-content-v3"],
+  ["site-content-v6"],
   { tags: ["site-content"], revalidate: 3600 },
 );
 
@@ -214,29 +253,52 @@ export async function saveContent(input: SiteContent, townNames: string[]) {
   const previous = normalizeContent(stored.value);
   const base = normalizeContent(input);
   const known = [...previous.towns, ...base.towns, ...defaultContent.towns];
-  const nextTowns: MapTown[] = [];
-  const fresh = townNames.map((name) => name.trim()).filter(Boolean).slice(0, 24);
+  const fresh = townNames.map((name) => name.trim()).filter(Boolean).slice(0, TOWNS_MAX);
   if (!fresh.length) return { ok: false as const, message: "Zostaw przynajmniej jedną miejscowość." };
 
-  let lookups = 0;
-  for (const name of fresh) {
-    const clipped = name.slice(0, 60);
-    const match = known.find((town) => town.name.toLocaleLowerCase("pl") === clipped.toLocaleLowerCase("pl"));
-    if (match) {
-      const rings = match.rings?.length ? match.rings : ringsFor(clipped);
-      nextTowns.push(ringsFor(clipped).length ? { name: clipped, lat: match.lat, lng: match.lng } : { name: clipped, lat: match.lat, lng: match.lng, rings });
-      continue;
+  // Same names in the same order — keep existing coords, skip geocoding (that was the long wait).
+  const sameList =
+    fresh.length === previous.towns.length &&
+    fresh.every(
+      (name, index) =>
+        previous.towns[index]?.name.toLocaleLowerCase("pl") === name.toLocaleLowerCase("pl"),
+    );
+
+  let nextTowns: MapTown[];
+  if (sameList) {
+    nextTowns = previous.towns;
+  } else {
+    nextTowns = [];
+    let lookups = 0;
+    for (const name of fresh) {
+      const clipped = name.slice(0, 60);
+      const match = known.find((town) => town.name.toLocaleLowerCase("pl") === clipped.toLocaleLowerCase("pl"));
+      if (match) {
+        const rings = match.rings?.length ? match.rings : ringsFor(clipped);
+        nextTowns.push(
+          ringsFor(clipped).length
+            ? { name: clipped, lat: match.lat, lng: match.lng }
+            : { name: clipped, lat: match.lat, lng: match.lng, rings },
+        );
+        continue;
+      }
+      if (lookups >= GEOCODE_PER_SAVE_MAX) {
+        return {
+          ok: false as const,
+          message: `Naraz mogę dodać najwyżej ${GEOCODE_PER_SAVE_MAX} nowe miejscowości (limit hostingu). Zapisz te, potem dodaj kolejne.`,
+        };
+      }
+      if (lookups > 0) await new Promise((resolve) => setTimeout(resolve, 1100));
+      lookups += 1;
+      const point = await geocodeTown(clipped);
+      if (!point) {
+        return {
+          ok: false as const,
+          message: `Nie znalazłem granicy „${clipped}”. Napisz do Jakuba, to dopisze tę miejscowość na mapie.`,
+        };
+      }
+      nextTowns.push({ name: clipped, lat: point.lat, lng: point.lng, rings: point.rings });
     }
-    if (lookups > 0) await new Promise((resolve) => setTimeout(resolve, 1100));
-    lookups += 1;
-    const point = await geocodeTown(clipped);
-    if (!point) {
-      return {
-        ok: false as const,
-        message: `Nie znalazłem granicy „${clipped}”. Napisz do Jakuba, to dopisze tę miejscowość na mapie.`,
-      };
-    }
-    nextTowns.push({ name: clipped, lat: point.lat, lng: point.lng, rings: point.rings });
   }
 
   const content: SiteContent = { ...base, towns: nextTowns };

@@ -1,8 +1,3 @@
-export function withTownList(answer: string, id: string, towns: readonly string[]) {
-  if (id !== "dojazd" || towns.length === 0 || answer.includes("Miejscowości:")) return answer;
-  return `${answer} Miejscowości: ${towns.join(", ")}.`;
-}
-
 export const faq = [
   {
     id: "czas",

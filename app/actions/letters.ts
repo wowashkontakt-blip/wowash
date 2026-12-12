@@ -1,10 +1,12 @@
 "use server";
 
 import { isAdmin } from "@/lib/admin-session";
+import { adminWriteBusy, allowAdminWrite } from "@/lib/admin-write-guard";
 import { lettersStoreOpen, writeLetters, type Letters } from "@/lib/letters";
 
 export async function saveLetters(letters: Letters) {
   if (!(await isAdmin())) return { ok: false, message: "Zaloguj się ponownie." };
+  if (!(await allowAdminWrite())) return { ok: false, message: adminWriteBusy };
   if (!(await lettersStoreOpen())) {
     return { ok: false, message: "Baza nie odpowiedziała. Nie zapisałem szablonów, żeby nie wgrać starej treści." };
   }

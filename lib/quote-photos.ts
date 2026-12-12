@@ -6,6 +6,7 @@ import path from "path";
 
 import { quotesStayLocal, signQuotePhoto, uploadQuotePhoto } from "@/lib/cloud-state";
 import { imageKind } from "@/lib/image-bytes";
+import { IMAGE_BYTES_MAX } from "@/lib/limits";
 
 export type QuotePhoto = { name: string };
 
@@ -19,7 +20,7 @@ export function quotePhotoName(value: unknown): QuotePhoto | null {
 }
 
 export async function saveQuotePhoto(bytes: Buffer): Promise<QuotePhoto | null> {
-  if (imageKind(bytes) !== "jpg" || bytes.length > 1_500_000) return null;
+  if (imageKind(bytes) !== "jpg" || bytes.length > IMAGE_BYTES_MAX) return null;
   const name = `${randomBytes(8).toString("hex")}.jpg`;
   if (!quotesStayLocal()) {
     const uploaded = await uploadQuotePhoto(name, bytes);

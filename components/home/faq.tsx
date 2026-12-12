@@ -1,9 +1,7 @@
-import { withTownList } from "@/lib/faq";
 import { readContent } from "@/lib/site-content";
 
 export async function Faq() {
   const content = await readContent();
-  const places = content.towns.map((town) => town.name);
   return (
     <section id="faq" className="bg-[#e8f1f8]">
       <div className="brand-line h-0.5" aria-hidden />
@@ -30,9 +28,7 @@ export async function Faq() {
                   –
                 </span>
               </summary>
-              <p className="max-w-3xl px-5 pb-5 text-sm leading-6 text-muted sm:px-7">
-                {withTownList(item.answer, item.id, places)}
-              </p>
+              <p className="max-w-3xl px-5 pb-5 text-sm leading-6 text-muted sm:px-7">{item.answer}</p>
             </details>
           ))}
         </div>

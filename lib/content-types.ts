@@ -51,12 +51,20 @@ const menuLinks: Partial<Record<SectionId, { href: string; label: string }>> = {
   contact: { href: "#kontakt", label: "Kontakt" },
 };
 
-export function navFromOrder(order: readonly SectionId[]) {
+export function navFromOrder(order: readonly SectionId[], hidden: readonly SectionId[] = []) {
+  const skipped = new Set(hidden);
   return order.flatMap((id) => {
+    if (skipped.has(id)) return [];
     const link = menuLinks[id];
     return link ? [link] : [];
   });
 }
+
+export type FaqItem = {
+  id: string;
+  question: string;
+  answer: string;
+};
 
 export type SiteContent = {
   tagline: string;
@@ -64,12 +72,16 @@ export type SiteContent = {
   reach: string;
   area: string;
   hours: string;
+  contactStreet: string;
+  contactCity: string;
+  contactPostalCode: string;
   towns: MapTown[];
   services: { id: ServiceId; title: string; summary: string }[];
   whyTitle: string;
   whyText: string;
   whyPoints: TextPair[];
   quoteSteps: TextPair[];
-  faq: { id: string; question: string; answer: string }[];
+  faq: FaqItem[];
   sectionOrder: SectionId[];
+  hiddenSections: SectionId[];
 };

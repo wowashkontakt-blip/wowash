@@ -8,16 +8,15 @@ import { redirect } from "next/navigation";
 
 import { passwordMatches } from "@/lib/admin-password";
 import { clearAdminSession, isAdmin, setAdminSession } from "@/lib/admin-session";
+import { allowAdminWrite } from "@/lib/admin-write-guard";
 import { deleteMedia, uploadMedia } from "@/lib/cloud-state";
 import { imageContentType, imageExtension, imageKind } from "@/lib/image-bytes";
+import { IMAGE_BYTES_MAX, NEW_UPLOADS_MAX, REALIZATION_PHOTOS_MAX, imageFilesFrom, uploadsWithinBudget } from "@/lib/limits";
 import { clientIp, clearMarks, ipHash, blocked, mark } from "@/lib/rate-limit";
 import { changeRealizations, readRealizationsForEdit } from "@/lib/realizations-store";
 import type { PhotoRole, Realization, RealizationPhoto } from "@/lib/realizations";
 import { separateCorners, type Corner } from "@/lib/work-photos";
 import { isServiceId } from "@/lib/services";
-
-const MAX_BYTES = 8 * 1024 * 1024;
-const MAX_PHOTOS = 8;
 
 function text(formData: FormData, key: string, max: number) {
   return String(formData.get(key) ?? "").trim().slice(0, max);
@@ -36,7 +35,9 @@ function slug(value: string) {
 }
 
 async function saveUpload(file: File, id: string): Promise<string | null> {
+  if (file.size <= 0 || file.size > IMAGE_BYTES_MAX) return null;
   const bytes = Buffer.from(await file.arrayBuffer());
+  if (bytes.length > IMAGE_BYTES_MAX) return null;
   const kind = imageKind(bytes);
   if (!kind) return null;
   const name = `${id}-${randomBytes(4).toString("hex")}${imageExtension(kind)}`;
@@ -105,10 +106,11 @@ export async function logout() {
 
 export async function saveRealization(formData: FormData) {
   await guard();
+  if (!(await allowAdminWrite())) realizationBack(text(formData, "id", 60), "blad=limit");
   const requestedId = text(formData, "id", 60);
   const title = text(formData, "title", 120);
-  const place = text(formData, "place", 80);
-  const description = text(formData, "description", 800);
+  const place = text(formData, "place", 160);
+  const description = text(formData, "description", 1200);
   const serviceValue = text(formData, "serviceId", 40);
   const serviceId = isServiceId(serviceValue) ? serviceValue : "";
 
@@ -158,16 +160,14 @@ export async function saveRealization(formData: FormData) {
     });
   }
 
-  const uploads = formData
-    .getAll("photos")
-    .filter((value): value is File => value instanceof File && value.size > 0);
+  const uploads = imageFilesFrom(formData).slice(0, NEW_UPLOADS_MAX);
   const newRoles = formData.getAll("roleNew").map((value) => parseRole(String(value)));
   const newAlts = formData.getAll("altNew").map((value) => String(value).trim().slice(0, 180));
   const newPrzed = formData.getAll("przedNew").map(String);
   const newPo = formData.getAll("poNew").map(String);
 
-  if (kept.length + uploads.length > MAX_PHOTOS) realizationBack(id, "blad=limit");
-  if (uploads.some((file) => !file.type.startsWith("image/") || file.size > MAX_BYTES)) {
+  if (kept.length + uploads.length > REALIZATION_PHOTOS_MAX) realizationBack(id, "blad=limit");
+  if (!uploadsWithinBudget(uploads) || uploads.some((file) => !file.type.startsWith("image/"))) {
     realizationBack(id, "blad=plik");
   }
 
@@ -225,6 +225,7 @@ export async function saveRealization(formData: FormData) {
 
 export async function deleteRealization(formData: FormData) {
   await guard();
+  if (!(await allowAdminWrite())) redirect("/admin/realizacje?blad=limit");
   const id = text(formData, "id", 60);
   const items = await readRealizationsForEdit();
   if (!items) redirect("/admin/realizacje?blad=baza");

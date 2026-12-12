@@ -9,8 +9,8 @@ import { readContentForEdit } from "@/lib/site-content";
 const notes: Record<string, string> = {
   zapis: "Zapisane. Odśwież stronę główną, jeśli karta jeszcze stoi w miejscu.",
   pola: "Tytuł i opis są potrzebne.",
-  limit: "Najwyżej 8 zdjęć przy jednej realizacji.",
-  plik: "Tylko obrazy, do 8 MB każdy.",
+  limit: "Najwyżej 8 zdjęć na karcie, a nowych plików max 3 na jeden zapis.",
+  plik: "Tylko obrazy po zmniejszeniu do ok. 1,2 MB (limit Vercel).",
   dysk: "Nie udało się zapisać pliku na dysku.",
   baza: "Baza nie odpowiedziała. Nic nie zmieniłem, żeby nie wgrać starej galerii.",
 };

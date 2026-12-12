@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 
 import { QuoteFormForQuery } from "@/components/contact/quote-form";
+import { contactLines } from "@/lib/contact-address";
 import { readContent } from "@/lib/site-content";
 import { site } from "@/lib/site";
 
 export async function ContactSection() {
   const content = await readContent();
+  const address = contactLines(content);
   return (
     <section id="kontakt" className="section-mist">
       <div className="brand-line h-0.5" aria-hidden />
@@ -16,9 +18,11 @@ export async function ContactSection() {
             Wycena bez opłaty
           </h2>
           <p className="mt-3 text-base font-semibold text-[#071428]">{content.hours}</p>
-          <p className="mt-2 text-sm text-muted">
-            {site.city}, {site.postalCode}
-          </p>
+          <div className="mt-2 space-y-0.5 text-sm text-muted">
+            {address.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
 
           <a
             href={site.phoneHref}

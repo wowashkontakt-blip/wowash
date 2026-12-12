@@ -1,3 +1,4 @@
+import { contactLines } from "@/lib/contact-address";
 import { navFromOrder } from "@/lib/content-types";
 import { readContent } from "@/lib/site-content";
 import { site } from "@/lib/site";
@@ -11,7 +12,8 @@ const socials = [
 // Deploy check 2026-12-04 10:55. Remote: wowashkontakt-blip/wowash.
 export async function SiteFooter() {
   const content = await readContent();
-  const links = navFromOrder(content.sectionOrder);
+  const links = navFromOrder(content.sectionOrder, content.hiddenSections);
+  const address = contactLines(content);
   return (
     <footer className="border-t border-line bg-[#f3f7fb]">
       <div className="brand-line h-px" />
@@ -22,9 +24,11 @@ export async function SiteFooter() {
               <img src="/logo-mark.png" alt="" width={498} height={386} className="h-9 w-auto" />
               <div>
                 <p className="text-sm font-semibold leading-tight text-[#071428]">{site.name}</p>
-                <p className="text-xs text-muted">
-                  {site.city}, {site.postalCode}
-                </p>
+                {address.map((line) => (
+                  <p key={line} className="text-xs text-muted">
+                    {line}
+                  </p>
+                ))}
                 <p className="text-xs text-muted">{content.hours}</p>
               </div>
             </div>
