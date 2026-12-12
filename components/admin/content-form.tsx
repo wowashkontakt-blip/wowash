@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Eye, EyeOff } from "lucide-react";
+import { ChevronDown, ChevronUp, Eye, EyeOff, GripVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { forwardRef, useImperativeHandle, useRef, useState, useTransition, type ReactNode } from "react";
 
@@ -77,6 +77,7 @@ export const ContentForm = forwardRef<ContentFormHandle, { initial: SiteContent;
   const [ok, setOk] = useState(false);
   const [status, setStatus] = useState("");
   const [openId, setOpenId] = useState<SectionId | null>(initial.sectionOrder[0] ?? null);
+  const [dragId, setDragId] = useState<SectionId | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
   const hidden = new Set(content.hiddenSections);
@@ -122,6 +123,19 @@ export const ContentForm = forwardRef<ContentFormHandle, { initial: SiteContent;
 
   function shiftSection(index: number, direction: -1 | 1) {
     setContent({ ...content, sectionOrder: move(content.sectionOrder, index, direction) });
+  }
+
+  function dropSectionOn(targetId: SectionId) {
+    if (!dragId || dragId === targetId) return;
+    const order = content.sectionOrder;
+    const from = order.indexOf(dragId);
+    const to = order.indexOf(targetId);
+    if (from < 0 || to < 0) return;
+    const next = [...order];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    setContent({ ...content, sectionOrder: next });
+    setDragId(null);
   }
 
   function toggleHidden(id: SectionId) {
@@ -497,7 +511,7 @@ export const ContentForm = forwardRef<ContentFormHandle, { initial: SiteContent;
       <section className="rounded-2xl border border-[#d7e2ee] bg-white p-5">
         <h2 className="text-lg font-bold">Układ strony</h2>
         <p className="mt-2 text-sm text-[#3d4f66]">
-          Rozwiń kafelek, żeby edytować treść. Strzałkami zmieniasz kolejność (wyżej / niżej). Oko ukrywa sekcję na stronie i w menu — nagłówek i kontakt zostają zawsze.
+          Rozwiń kafelek, żeby edytować treść. Przeciągnij uchwyt albo użyj strzałek. Oko ukrywa sekcję na stronie i w menu — nagłówek i kontakt zostają zawsze.
         </p>
         <ul className="mt-4 space-y-3">
           {content.sectionOrder.map((id, index) => {
@@ -507,18 +521,31 @@ export const ContentForm = forwardRef<ContentFormHandle, { initial: SiteContent;
             return (
               <li
                 key={id}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={() => dropSectionOn(id)}
                 className={cn(
                   "overflow-hidden rounded-xl border bg-white",
                   isHidden ? "border-dashed border-[#cbd5e1] opacity-70" : "border-[#d7e2ee]",
+                  dragId === id && "ring-2 ring-[#4C1D95]/25",
                 )}
               >
                 <div className="flex items-center gap-1 px-3 py-2.5">
                   <button
                     type="button"
+                    draggable
+                    onDragStart={() => setDragId(id)}
+                    onDragEnd={() => setDragId(null)}
+                    className="cursor-grab text-[#94a3b8] hover:text-[#64748b]"
+                    aria-label="Przeciągnij sekcję"
+                  >
+                    <GripVertical className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
                     className="min-w-0 flex-1 text-left text-sm font-semibold text-[#071428]"
                     onClick={() => setOpenId(open ? null : id)}
                   >
-                    {index + 1}. {sectionLabels[id]}
+                    {sectionLabels[id]}
                     {isHidden ? <span className="ml-2 text-xs font-medium text-[#64748b]">ukryte</span> : null}
                   </button>
                   <button

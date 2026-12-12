@@ -10,8 +10,6 @@ import { serviceTitle } from "@/lib/services";
 import { site } from "@/lib/site";
 import { quoteMailto, quoteSchema, type QuoteValues } from "@/lib/validations/quote";
 
-export const maxDuration = 30;
-
 export type QuoteActionState = {
   ok: boolean;
   message: string;
